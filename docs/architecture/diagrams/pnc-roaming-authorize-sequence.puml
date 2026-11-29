@@ -1,0 +1,15 @@
+@startuml
+title PnC Real-Time Authorize with Fail-Closed Consent Gate
+participant Partner
+participant Edge
+participant Policy
+participant PDP
+Partner -> Edge : Authorize(tokenUid)
+Edge -> Policy : Check DriverPolicy
+Edge -> PDP : POST /v1/decisions:evaluate
+alt Policy ALLOW & Consent ALLOW
+  Edge --> Partner : ALLOWED (paymentId)
+else Deny or Fault
+  Edge --> Partner : NOT_ALLOWED (fail-closed)
+end
+@enduml

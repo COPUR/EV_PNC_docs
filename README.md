@@ -1,11 +1,12 @@
 # EV_PNC_docs
 
-Platform documentation for the e-Devlet integrated EV roaming consent and eMSP layer:
-architecture, ADRs, RFP, corridor-pilot and go/no-go specs, KVKK/PCI notes, and the squad
-working agreement. Consent and hub-vendor documents live in their own repositories.
+Programme architecture, ADRs (`0001`–`0019`, `ADR-0012 rev 0.4`: Java 26 + Spring Boot 4, Go, Python, React Native — zero Kotlin), RFP v2.1, corridor-pilot specs, 22-topic Kafka event-backbone catalogue, packaging checks, and PlantUML diagrams.
 
-## Contributing
+## Verification
+```bash
+PYTHONDONTWRITEBYTECODE=1 python3 docs/architecture/kafka-backend/tools/eventflow_check.py docs/architecture/kafka-backend/tools/topics.csv --strict
+PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s docs/architecture/kafka-backend/tools -v
+PYTHONDONTWRITEBYTECODE=1 python3 tools/packaging_check.py docs/architecture/kafka-backend/tools/components_v2_1.csv --strict
+```
 
-PR titles follow conventional commits, `type(scope): subject` with an optional scope, such as
-`docs: ...` or `docs(adr): ...`; the title becomes the squash commit on `main`. Every PR that is
-ready for review is checked by the CI review agent (`review / verdict`); drafts are not reviewed.
+Apache-2.0.

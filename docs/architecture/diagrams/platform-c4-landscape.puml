@@ -1,0 +1,17 @@
+@startuml
+title EV_PNC Platform & Consent Ecosystem — C4 Landscape
+actor "EV Driver (React Native)" as Driver
+[OCPI eMSP (Java 26)] as EMSP
+[Hub Gateway (Java 26)] as HubGW
+[Telemetry (Go)] as Tel
+[Pilot Analytics (Python)] as Analytics
+[Consent Decision PDP (Java 26)] as PDP
+queue "Kafka 4.x KRaft (22 Topics)" as Kafka
+Driver --> EMSP
+EMSP --> PDP : Fail-Closed Gate
+HubGW --> PDP : Fail-Closed Gate
+EMSP --> Kafka
+HubGW --> Kafka
+Kafka --> Tel
+Kafka --> Analytics
+@enduml
