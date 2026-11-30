@@ -9,7 +9,7 @@
 
 **Decision.**
 Adopt a **Türkiye Dual-Region Managed Kubernetes** hosting baseline (`tr-istanbul-1` primary active region + `tr-ankara-1` warm standby region) using upstream CNCF/cloud-portable primitives:
-1. **Compute & Orchestration:** Managed Kubernetes (`1.31+`) in `tr-istanbul-1` (active) and `tr-ankara-1` (warm standby) managed declaratively via ArgoCD (`EV_PNC_infra/argocd/platform-applicationset.yaml`) and the shared Helm library chart (`EV_PNC_infra-modules/helm/ev-pnc-common`).
+1. **Compute & Orchestration:** Managed Kubernetes (`1.31+`) in `tr-istanbul-1` (active) and `tr-ankara-1` (warm standby) managed declaratively via ArgoCD (`EV_PNC_infra/argocd/platform-applicationset.yaml`) and the shared Helm library chart (`EV_PNC_infra-modules/helm/library/ev-pnc-common`).
 2. **Event Backbone (`ADR-0009`):** Strimzi-operated Apache Kafka 4.x (KRaft, 3 dedicated controllers + 3 brokers in primary) with MirrorMaker 2 offset-synced replication to `tr-ankara-1` and Apicurio Schema Registry (`BACKWARD_TRANSITIVE`).
 3. **Stateful Persistence & WORM Evidence:** Primary PostgreSQL 17 in `tr-istanbul-1` with synchronous local HA + streaming standby in `tr-ankara-1` (`RPO <= 5 min`, `RTO <= 1 h`), backed by Türkiye-resident S3-compatible Object Lock (`COMPLIANCE`, `400` days) for `RC-AUD-*` signed receipts.
 4. **Network & Cryptographic Isolation (`TR-17`, `TR-18`):** Dedicated per-environment static NAT egress allocation IDs injected via secret/parameter store references (never hardcoded public IP literals in git) and separate KMS/HSM partitions (`hubject-qa`, `hubject-prod`, `gireve`, `echx`, `consent-worm-signing`).
@@ -28,6 +28,6 @@ Adopt a **Türkiye Dual-Region Managed Kubernetes** hosting baseline (`tr-istanb
 
 **Sources.**
 - [ADR-0009: Kafka platform and hosting](../architecture/kafka-backend/adr/0009-kafka-platform-and-hosting.md)
-- `COPUR/EV_PNC_infra-modules` (`terraform/*`, `helm/ev-pnc-common`)
+- `COPUR/EV_PNC_infra-modules` (`terraform/modules/*`, `helm/library/ev-pnc-common`)
 - `COPUR/EV_PNC_infra` (`envs/{dev,test,preprod,prod}`)
-- `COPUR/EV_PnC_Consent_infra` (`dr/failover-runbook.md`)
+- `COPUR/EV_PnC_Consent_infra` (`runbooks/dr-failover-turkiye-dual-dc.md`)

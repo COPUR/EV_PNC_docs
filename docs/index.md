@@ -8,10 +8,32 @@ Source of truth for the EV_PNC platform: a neutral eMSP integration layer for Tu
 |---|---|
 | [Purpose](purpose.md) | Project purpose (AMAC), 24 Oct 2026, in Turkish |
 | [RFP v2.1](rfp/rfp-v2.md) | The RFP with the four OCPI corrections, and [what changed](rfp/CHANGES.md) |
-| [Architecture decisions](adr/index.md) | ADR-0001 to 0006 and the template; next number is 0007 |
+| [Architecture decisions](adr/index.md) | ADR-0001 to 0020 (`ADR-0012 rev 0.4` Java 26 + Boot 4.1.2 / Go / Python, zero Kotlin; `ADR-0020` `P1-02` Türkiye dual-region K8s); next number is 0021 |
+| [Kafka backend & event catalogue](architecture/kafka-backend/README.md) | 26 principles, tech stack, ADRs `0008`–`0015`, 22-topic `BACKWARD_TRANSITIVE` catalogue |
+| [API versioning & sunset policy](architecture/api-versioning-and-sunset-policy.md) | `/v1/` URI versioning, RFC 8594 `Deprecation`/`Sunset`/`Link` headers, RFC 9457 errors |
 | [Corridor pilot](pilot/index.md) | Scope, KPIs, requirements, acceptance features, tasks, go/no-go criteria (Turkish) |
 | [Truth reports](truth-report/index.md) | Weekly one-page status per gate criterion |
 | [Archive](archive/index.md) | Earlier RFP drafts, superseded |
+
+## Architecture Diagrams
+
+### 9-Pillar Synchronous & Asynchronous Blueprint
+
+![9-Pillar Sync & Async Blueprint](architecture/diagrams/nine-pillar-sync-async-blueprint.svg)
+
+Source: [nine-pillar-sync-async-blueprint.puml](architecture/diagrams/nine-pillar-sync-async-blueprint.puml)
+
+### EV_PNC Platform & Consent Ecosystem — C4 Landscape
+
+![EV_PNC Platform & Consent Ecosystem C4 Landscape](architecture/diagrams/platform-c4-landscape.svg)
+
+Source: [platform-c4-landscape.puml](architecture/diagrams/platform-c4-landscape.puml)
+
+### PnC Real-Time Authorize with Fail-Closed Consent Gate
+
+![PnC Real-Time Authorize Sequence](architecture/diagrams/pnc-roaming-authorize-sequence.svg)
+
+Source: [pnc-roaming-authorize-sequence.puml](architecture/diagrams/pnc-roaming-authorize-sequence.puml)
 
 ## Conventions
 

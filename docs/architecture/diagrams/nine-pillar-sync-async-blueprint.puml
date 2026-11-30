@@ -6,13 +6,13 @@ rectangle "1. Security & Edge (Pillar 1, 7, 9)" {
   [Developer Portal Sandbox\nOAuth Simulator + RFC 9457 Errors] as Portal
 }
 rectangle "2. Hexagonal Domain & Performance (Pillar 5, 6)" {
-  [Sync Services (Java 26 / Spring Boot 4)\nOCPI eMSP, Consent PDP (p95<=50ms), OPF] as SyncSvc
+  [Sync Services (Java 26 / Spring Boot 4.1.2)\nOCPI eMSP, Consent PDP (p95<=50ms), Payments/Loyalty/Invoicing] as SyncSvc
   database "L1 Caffeine + Valkey L2 Cache" as Cache
   database "PostgreSQL HA + Outbox Table" as PG
 }
 rectangle "3. Async Backbone & Compliance (Pillar 2, 3, 4, 8)" {
   queue "Kafka 4.x KRaft (RF=3)\nAvro BACKWARD_TRANSITIVE + CloudEvents + DLT" as Kafka
-  [Telemetry (Go) / Analytics (Python)] as Consumers
+  [Telemetry & Planner (Go 1.27) / Analytics (Python)] as Consumers
   storage "WORM Audit Archive (>=400d)" as WORM
   [OTel Collector -> Tempo / Loki / Prometheus] as OTel
 }
