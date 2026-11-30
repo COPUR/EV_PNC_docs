@@ -1,6 +1,6 @@
 # Architecture decision records
 
-One numbering for the whole EV_PNC platform. The next free number is **ADR-0007**.
+One numbering for the whole EV_PNC platform. ADRs `0008`–`0015` live under `docs/architecture/kafka-backend/adr/` and `0019` lives under `docs/architecture/vehicle-integration/adr/`. The next free number is **ADR-0021**.
 
 | ADR | Title | Status |
 |---|---|---|
@@ -10,6 +10,7 @@ One numbering for the whole EV_PNC platform. The next free number is **ADR-0007*
 | [0004](0004-echx-ocpi-only.md) | Connect to e-clearing.net over OCPI 2.2.1 only | proposed |
 | [0005](0005-hub-sequencing.md) | Asymmetric parallel hub sequencing for the pilot | accepted |
 | [0006](0006-guest-pricing.md) | Guest (AD_HOC_USER) price = B2B cost + fixed margin + VAT, TL/kWh only | accepted, conditional on TR-01 |
+| [0020](0020-turkiye-dual-region-managed-k8s-hosting.md) | Adopt Türkiye dual-region Managed Kubernetes (`tr-istanbul-1` + `tr-ankara-1`) for `P1-02` | accepted (2026-11-30) |
 
 ADR-0001 to 0006 come from the roaming hub analysis (`roaming-hubs/specs/adr/`) and are copied here unchanged. From now on they live here only.
 
