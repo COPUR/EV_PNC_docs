@@ -1,0 +1,30 @@
+@startuml
+title 9-Pillar Synchronous & Asynchronous Financial / Mobility API Blueprint
+actor "TPP / Mobile App / CPO" as Client
+rectangle "1. Security & Edge (Pillar 1, 7, 9)" {
+  [mTLS / FAPI2 / DPoP / PKCE+JARM Gateway\nX-Request-ID + traceparent + RFC 8594 Sunset] as GW
+  [Developer Portal Sandbox\nOAuth Simulator + RFC 9457 Errors] as Portal
+}
+rectangle "2. Hexagonal Domain & Performance (Pillar 5, 6)" {
+  [Sync Services (Java 26 / Spring Boot 4)\nOCPI eMSP, Consent PDP (p95<=50ms), OPF] as SyncSvc
+  database "L1 Caffeine + Valkey L2 Cache" as Cache
+  database "PostgreSQL HA + Outbox Table" as PG
+}
+rectangle "3. Async Backbone & Compliance (Pillar 2, 3, 4, 8)" {
+  queue "Kafka 4.x KRaft (RF=3)\nAvro BACKWARD_TRANSITIVE + CloudEvents + DLT" as Kafka
+  [Telemetry (Go) / Analytics (Python)] as Consumers
+  storage "WORM Audit Archive (>=400d)" as WORM
+  [OTel Collector -> Tempo / Loki / Prometheus] as OTel
+}
+
+Client --> GW : HTTPS mTLS + DPoP/JWE
+Client --> Portal : Sandbox Try-It-Out
+GW --> SyncSvc : Idempotent /v1/ API
+SyncSvc --> Cache : Hot Read Model
+SyncSvc --> PG : ACID Write + Outbox
+PG --> Kafka : Outbox Relay
+Kafka --> Consumers : At-Least-Once Idempotent
+Kafka --> WORM : Immutable Legal Evidence
+SyncSvc --> OTel : Traces / Logs / Metrics
+GW --> OTel : Gateway Analytics
+@enduml
