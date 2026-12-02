@@ -1,6 +1,6 @@
 # Architecture decision records
 
-One numbering for the whole EV_PNC platform. ADRs `0008`–`0015` live under `docs/architecture/kafka-backend/adr/` and `0019` lives under `docs/architecture/vehicle-integration/adr/`. The next free number is **ADR-0021**.
+One numbering for the whole EV_PNC platform. ADRs `0008`–`0015` live under `docs/architecture/kafka-backend/adr/` and `0019` lives under `docs/architecture/vehicle-integration/adr/`. The next free number is **ADR-0024**.
 
 | ADR | Title | Status |
 |---|---|---|
@@ -11,6 +11,9 @@ One numbering for the whole EV_PNC platform. ADRs `0008`–`0015` live under `do
 | [0005](0005-hub-sequencing.md) | Asymmetric parallel hub sequencing for the pilot | accepted |
 | [0006](0006-guest-pricing.md) | Guest (AD_HOC_USER) price = B2B cost + fixed margin + VAT, TL/kWh only | accepted, conditional on TR-01 |
 | [0020](0020-turkiye-dual-region-managed-k8s-hosting.md) | Adopt Türkiye dual-region Managed Kubernetes (`tr-istanbul-1` + `tr-ankara-1`) for `P1-02` | accepted (2026-11-30) |
+| [0021](0021-zero-python-enterprise-stack-guardrail.md) | Zero-Python enterprise stack guardrail across platform services, contracts, analytics, simulators, and tooling | accepted (2026-12-02) |
+| [0022](0022-redis-caching-pubsub-streams-tracing-resilience-guardrail.md) | Redis caching, Pub/Sub vs Streams, webhook durability, and distributed tracing guardrail | accepted (2026-12-02) |
+| [0023](0023-kafka-strimzi-kraft-consumer-resilience-and-tracing-guardrail.md) | Kafka 4.3.2 KRaft, Strimzi 1.3.1, consumer resilience, and OpenTelemetry tracing guardrail | accepted (2026-12-02) |
 
 ADR-0001 to 0006 come from the roaming hub analysis (`roaming-hubs/specs/adr/`) and are copied here unchanged. From now on they live here only.
 

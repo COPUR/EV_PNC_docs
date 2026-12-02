@@ -1,6 +1,6 @@
 # EV_PNC_docs
 
-Programme architecture, ADRs (`0001`–`0020`, `ADR-0012 rev 0.4`: Java 26 + Spring Boot 4.1.2, Go 1.27, Python, React Native — zero Kotlin; `ADR-0020` `P1-02`: Türkiye dual-region Managed Kubernetes `tr-istanbul-1` + `tr-ankara-1`), RFP v2.1, corridor-pilot specs, 22-topic Kafka event-backbone catalogue (`BACKWARD_TRANSITIVE` Avro schemas, `ADR-0010`), RFC 8594 API versioning & sunset policy, Wave 2 `X-12` commercial repositories (`EV_PNC_loyalty`, `EV_PNC_invoicing`, `EV_PNC_payments`, `EV_PNC_planner`), packaging checks, and PlantUML diagrams.
+Programme architecture, ADRs (`0001`–`0023`, `ADR-0012 rev 0.5` & `ADR-0021`: Zero-Python enterprise stack — Java 26 + Spring Boot 4.1.2, Go 1.27, React Native; zero Python, zero Kotlin; `ADR-0020` `P1-02`: Türkiye dual-region Managed Kubernetes `tr-istanbul-1` + `tr-ankara-1`; `ADR-0022`: Redis Streams/tracing; `ADR-0023`: Kafka KRaft/Strimzi/consumer resilience), RFP v2.1, corridor-pilot specs, 22-topic Kafka event-backbone catalogue (`BACKWARD_TRANSITIVE` Avro schemas, `ADR-0010`), RFC 8594 API versioning & sunset policy, Wave 2 `X-12` commercial repositories (`EV_PNC_loyalty`, `EV_PNC_invoicing`, `EV_PNC_payments`, `EV_PNC_planner`), Go 1.27 packaging/eventflow validators, and PlantUML diagrams.
 
 ## Architecture Diagrams
 
@@ -24,9 +24,9 @@ Source: [pnc-roaming-authorize-sequence.puml](docs/architecture/diagrams/pnc-roa
 
 ## Verification
 ```bash
-PYTHONDONTWRITEBYTECODE=1 python3 docs/architecture/kafka-backend/tools/eventflow_check.py docs/architecture/kafka-backend/tools/topics.csv --strict
-PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s docs/architecture/kafka-backend/tools -v
-PYTHONDONTWRITEBYTECODE=1 python3 tools/packaging_check.py docs/architecture/kafka-backend/tools/components_v2_1.csv --strict
+(cd tools && go vet ./... && go test -race -v ./...)
+(cd tools && go run ./cmd/eventflow-check ../docs/architecture/kafka-backend/tools/topics.csv --strict)
+(cd tools && go run ./cmd/packaging-check ../docs/architecture/kafka-backend/tools/components_v2_1.csv --strict)
 ```
 
 Apache-2.0.

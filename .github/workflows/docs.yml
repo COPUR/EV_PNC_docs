@@ -1,22 +1,28 @@
 name: docs
+
 on:
   push:
     branches: [main]
   pull_request:
+
 permissions:
   contents: read
+
 jobs:
-  verify-docs:
+  validate:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
           persist-credentials: false
-      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+      - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5.6.0
         with:
-          python-version: "3.13"
+          go-version: stable
+          cache: false
       - run: |
-          PYTHONDONTWRITEBYTECODE=1 python3 docs/architecture/kafka-backend/tools/eventflow_check.py docs/architecture/kafka-backend/tools/topics.csv --strict
-          PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s docs/architecture/kafka-backend/tools -v
-          PYTHONDONTWRITEBYTECODE=1 python3 tools/packaging_check.py docs/architecture/kafka-backend/tools/components_v2_1.csv --strict
+          cd tools
+          go vet ./...
+          go test -race -v ./...
+          go run ./cmd/eventflow-check ../docs/architecture/kafka-backend/tools/topics.csv --strict
+          go run ./cmd/packaging-check ../docs/architecture/kafka-backend/tools/components_v2_1.csv --strict
