@@ -1,0 +1,5 @@
+check_id,criterion,authority,country_code,candidate_party_id,status,evidence_label,evidence_ref,owner,updated_date
+AC-1-EPDK,EPDK national TR provider ID scheme inquiry,EPDK,TR,,pending,U,none,PO / Legal,2026-12-03
+AC-1-EVROAMING,EVRoaming Foundation / eMI3 IDRO fallback inquiry,EVRoaming Foundation,TR,,pending,U,none,PO / Compliance,2026-12-03
+AC-2-HUBJECT,Hubject uniqueness check for TR + 3-char provider ID and OPCP EMAID prefix,Hubject,TR,,pending,U,none,PO / BD,2026-12-03
+AC-3-GIREVE,GIREVE issuance fallback if no national or IDRO assignment exists,GIREVE,TR,,pending,U,none,PO / BD,2026-12-03

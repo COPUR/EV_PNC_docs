@@ -36,6 +36,8 @@ nav:
       - Requirements: pilot/spec.md
       - Tasks: pilot/tasks.md
       - Go/no-go: pilot/go-no-go.md
+  - Compliance:
+      - TR-03 Provider ID & EMAID prefix: compliance/tr-03-provider-id-and-emaid-prefix.md
   - Truth reports:
       - Rules: truth-report/index.md
       - Template: truth-report/TEMPLATE.md
