@@ -40,4 +40,6 @@ nav:
       - Rules: truth-report/index.md
       - Template: truth-report/TEMPLATE.md
       - 2026-10-25 baseline: truth-report/2026-10-25-baseline.md
+  - Legal & compliance:
+      - P0-04 Counsel question set: legal/p0-04-counsel-question-set.md
   - Archive: archive/index.md
