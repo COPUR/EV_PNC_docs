@@ -147,6 +147,62 @@ func TestR8PersonLevelCompactedSemantics(t *testing.T) {
 	}
 }
 
+func TestValidateFileAndReaderEdgeCases(t *testing.T) {
+	if _, err := ValidateFile(filepath.Join(t.TempDir(), "does-not-exist.csv")); err == nil {
+		t.Fatalf("expected error for missing file")
+	}
+
+	if _, err := ValidateReader(strings.NewReader("\"unclosed quote")); err == nil {
+		t.Fatalf("expected csv parse error")
+	}
+
+	emptyRes, err := ValidateReader(strings.NewReader("topic,owner,key,partitions,cleanup,retention,class,data_class,consumers\n"))
+	if err != nil {
+		t.Fatalf("unexpected error for header-only csv: %v", err)
+	}
+	if len(emptyRes.Errors) == 0 {
+		t.Fatalf("expected error for empty data rows")
+	}
+
+	if _, err := ValidateReader(strings.NewReader("topic,owner\nev.a.b.v1,ocpi-emsp\n")); err == nil {
+		t.Fatalf("expected missing required column error")
+	}
+}
+
+func TestValidateRowsAdditionalBranches(t *testing.T) {
+	// Empty topic name, missing owner, bad naming, hybrid cleanup without retention,
+	// unsupported cleanup, and pseudonymous compacted without note.
+	rows := []TopicRow{
+		{Line: 2, Topic: ""},
+		{
+			Line: 3, Topic: "bad_topic_name", Owner: "", Key: "sessionUid",
+			Partitions: "6", Cleanup: "compact,delete", Retention: "",
+			Class: "B-state", DataClass: "public", Consumers: nil, Note: "",
+		},
+		{
+			Line: 4, Topic: "ev.roaming.bad-cleanup.v1", Owner: "ocpi-emsp", Key: "sessionUid",
+			Partitions: "6", Cleanup: "truncate", Retention: "",
+			Class: "B-state", DataClass: "public", Consumers: nil, Note: "",
+		},
+		{
+			Line: 5, Topic: "ev.roaming.pseudo-compact.v1", Owner: "ocpi-emsp", Key: "sessionUid",
+			Partitions: "6", Cleanup: "compact", Retention: "",
+			Class: "B-state", DataClass: "pseudonymous", Consumers: []string{"ocpi-emsp"}, Note: "",
+		},
+	}
+	res := ValidateRows(rows)
+	assertHasErr(t, res, "empty topic name")
+	assertHasErr(t, res, "missing owner")
+	assertHasErr(t, res, "unsupported cleanup policy")
+
+	joinedWarn := strings.Join(res.Warnings, "\n")
+	for _, expected := range []string{"naming bad_topic_name", "hybrid cleanup without explicit retention", "pseudonymous compacted topic without note"} {
+		if !strings.Contains(joinedWarn, expected) {
+			t.Errorf("expected warning containing %q, got:\n%s", expected, joinedWarn)
+		}
+	}
+}
+
 func assertHasErr(t *testing.T, res Result, code string) {
 	t.Helper()
 	for _, e := range res.Errors {
