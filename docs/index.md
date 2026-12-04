@@ -13,7 +13,7 @@ Source of truth for the EV_PNC platform: a neutral eMSP integration layer for Tu
 | [API versioning & sunset policy](architecture/api-versioning-and-sunset-policy.md) | `/v1/` URI versioning, RFC 8594 `Deprecation`/`Sunset`/`Link` headers, RFC 9457 errors |
 | [Corridor pilot](pilot/index.md) | Scope, KPIs, requirements, acceptance features, tasks, go/no-go criteria (Turkish) |
 | [Truth reports](truth-report/index.md) | Weekly one-page status per gate criterion |
-| [Legal & compliance](legal/p0-04-counsel-question-set.md) | Consolidated public-safe counsel question set (`P0-04` / `SEC-2`: Law 6493, EPDK, KVKK, `TR-01/02/04/05/06/23`) and dispatch ledger |
+| [Legal & compliance (P0-04)](compliance/p0-04-counsel-package-register.md) | Consolidated counsel package scope manifest (`Law 6493`, `TR-01/02/04/05/06/23`), Gate K4 dependencies, and single-dispatch evidence register |
 | [Archive](archive/index.md) | Earlier RFP drafts, superseded |
 
 ## Architecture Diagrams
@@ -40,4 +40,4 @@ Source: [pnc-roaming-authorize-sequence.puml](architecture/diagrams/pnc-roaming-
 
 - Claims are labelled **F** (sourced fact), **K** (product owner's input, to verify), **I** (inference), **U** (unknown).
 - Other repos link here instead of copying: hub specs live in EV_PNC_hub-contracts, consent documents in EV_PnC_Consent_docs.
-- Not published here on purpose: negotiation material, private e-mail drafts, counsel contact/contract attachments and the K6 ceiling. They stay in the product owner's private files. (The public-safe regulatory question set and status ledger live in [P0-04](legal/p0-04-counsel-question-set.md).)
+- Not published here on purpose: negotiation material, e-mail drafts, legal question sets and the K6 ceiling. They stay in the product owner's private files.
