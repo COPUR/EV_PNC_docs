@@ -1,0 +1,733 @@
+openapi: "3.1.0"
+jsonSchemaDialect: "https://json-schema.org/draft/2020-12/schema"
+info:
+  title: EV_PNC Guest Flow API (AD_HOC_USER)
+  version: "1.0.0"
+  description: |
+    Tourist and unregistered driver guest charging API (NAV-2 / TR-07).
+    Supports TR/EN/DE/NL localization, foreign card / wallet tokenization via PSP,
+    VAT-inclusive integer minor-unit pricing (TRY / EUR), ADR-0006 resale formula
+    with TR-01 Option E agency fallback, W3C traceparent continuity, and zero PII on logs.
+servers:
+  - url: https://api.evpnc.example.tr
+    description: API Gateway edge endpoint
+tags:
+  - name: GuestChannel
+    description: Channel ranking and >=50 kW direct-card comparison
+  - name: GuestQuote
+    description: VAT-inclusive ADR-0006 and TR-01 Option E quote calculation
+  - name: GuestPreauthorization
+    description: Foreign-card / wallet pre-authorization and AD_HOC_USER session start
+  - name: GuestReceipt
+    description: VAT-inclusive CDR-reconciled digital receipts
+
+paths:
+  /v1/guest/evses/{evseUid}/channel:
+    get:
+      operationId: resolveGuestChannel
+      tags:
+        - GuestChannel
+      summary: Resolve optimal access channel and direct-card comparison for a corridor EVSE
+      parameters:
+        - $ref: "#/components/parameters/EvseUidPath"
+        - $ref: "#/components/parameters/CorridorFamilyQuery"
+        - $ref: "#/components/parameters/AcceptLanguage"
+        - $ref: "#/components/parameters/XRequestID"
+        - $ref: "#/components/parameters/Traceparent"
+      responses:
+        "200":
+          description: Selected access channel, freshness state, and >=50 kW terminal comparison
+          headers:
+            Content-Language:
+              $ref: "#/components/headers/ContentLanguage"
+            X-Request-ID:
+              $ref: "#/components/headers/XRequestID"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GuestChannelResolution"
+        "400":
+          $ref: "#/components/responses/BadRequestProblem"
+        "404":
+          $ref: "#/components/responses/NotFoundProblem"
+        "429":
+          $ref: "#/components/responses/RateLimitedProblem"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailableProblem"
+
+  /v1/guest/quotes:
+    post:
+      operationId: createGuestQuote
+      tags:
+        - GuestQuote
+      summary: Compute a locked VAT-inclusive guest quote under ADR-0006 or TR-01 Option E
+      parameters:
+        - $ref: "#/components/parameters/AcceptLanguage"
+        - $ref: "#/components/parameters/XRequestID"
+        - $ref: "#/components/parameters/Traceparent"
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateGuestQuoteRequest"
+      responses:
+        "201":
+          description: Locked VAT-inclusive quote in integer minor units
+          headers:
+            Content-Language:
+              $ref: "#/components/headers/ContentLanguage"
+            X-Request-ID:
+              $ref: "#/components/headers/XRequestID"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GuestQuoteResponse"
+        "400":
+          $ref: "#/components/responses/BadRequestProblem"
+        "409":
+          $ref: "#/components/responses/ConflictProblem"
+        "422":
+          $ref: "#/components/responses/UnprocessableProblem"
+        "429":
+          $ref: "#/components/responses/RateLimitedProblem"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailableProblem"
+
+  /v1/guest/preauthorizations:
+    post:
+      operationId: createGuestPreauthorization
+      tags:
+        - GuestPreauthorization
+      summary: Authorize PSP-tokenized foreign/domestic card hold and start AD_HOC_USER session
+      parameters:
+        - $ref: "#/components/parameters/AcceptLanguage"
+        - $ref: "#/components/parameters/XRequestID"
+        - $ref: "#/components/parameters/Traceparent"
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateGuestPreauthorizationRequest"
+      responses:
+        "201":
+          description: Pre-authorization approved and OCPI StartSession dispatched
+          headers:
+            Content-Language:
+              $ref: "#/components/headers/ContentLanguage"
+            X-Request-ID:
+              $ref: "#/components/headers/XRequestID"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GuestPreauthorizationResponse"
+        "400":
+          $ref: "#/components/responses/BadRequestProblem"
+        "402":
+          $ref: "#/components/responses/PaymentRequiredProblem"
+        "409":
+          $ref: "#/components/responses/ConflictProblem"
+        "422":
+          $ref: "#/components/responses/UnprocessableProblem"
+        "429":
+          $ref: "#/components/responses/RateLimitedProblem"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailableProblem"
+
+  /v1/guest/receipts/{paymentId}:
+    get:
+      operationId: getGuestReceipt
+      tags:
+        - GuestReceipt
+      summary: Retrieve localized VAT-inclusive digital receipt for a guest charging session
+      parameters:
+        - $ref: "#/components/parameters/PaymentIdPath"
+        - $ref: "#/components/parameters/AcceptLanguage"
+        - $ref: "#/components/parameters/XRequestID"
+        - $ref: "#/components/parameters/Traceparent"
+      responses:
+        "200":
+          description: Localized VAT-inclusive receipt reconciled against CDR
+          headers:
+            Content-Language:
+              $ref: "#/components/headers/ContentLanguage"
+            X-Request-ID:
+              $ref: "#/components/headers/XRequestID"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GuestReceiptResponse"
+        "400":
+          $ref: "#/components/responses/BadRequestProblem"
+        "404":
+          $ref: "#/components/responses/NotFoundProblem"
+        "429":
+          $ref: "#/components/responses/RateLimitedProblem"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailableProblem"
+
+components:
+  parameters:
+    EvseUidPath:
+      name: evseUid
+      in: path
+      required: true
+      description: Canonical EVSE identifier
+      schema:
+        type: string
+        minLength: 1
+        maxLength: 64
+    PaymentIdPath:
+      name: paymentId
+      in: path
+      required: true
+      description: Canonical payment identifier
+      schema:
+        type: string
+        format: uuid
+    CorridorFamilyQuery:
+      name: corridorFamily
+      in: query
+      required: false
+      description: Optional corridor family code (M, A1, A2, A3, A4)
+      schema:
+        $ref: "#/components/schemas/CorridorFamily"
+    AcceptLanguage:
+      name: Accept-Language
+      in: header
+      required: true
+      description: Localized UI and receipt language for tourists and domestic drivers
+      schema:
+        $ref: "#/components/schemas/SupportedLocale"
+    XRequestID:
+      name: X-Request-ID
+      in: header
+      required: true
+      description: End-to-end HTTP correlation UUID
+      schema:
+        type: string
+        format: uuid
+    Traceparent:
+      name: traceparent
+      in: header
+      required: true
+      description: W3C Trace Context header propagated across HTTP, Redis Streams, and Kafka
+      schema:
+        type: string
+        pattern: "^[0-9a-f]{2}-[0-9a-f]{32}-[0-9a-f]{16}-[0-9a-f]{2}$"
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      description: Client-generated idempotency key preventing duplicate quotes or captures
+      schema:
+        type: string
+        minLength: 8
+        maxLength: 128
+
+  headers:
+    ContentLanguage:
+      description: Resolved response language
+      schema:
+        $ref: "#/components/schemas/SupportedLocale"
+    XRequestID:
+      description: Echoed request correlation identifier
+      schema:
+        type: string
+        format: uuid
+
+  responses:
+    BadRequestProblem:
+      description: Invalid request parameters or malformed headers
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/ProblemDetails"
+    PaymentRequiredProblem:
+      description: PSP declined card or 3DS authentication failed
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/ProblemDetails"
+    NotFoundProblem:
+      description: Requested EVSE, quote, or payment receipt was not found
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/ProblemDetails"
+    ConflictProblem:
+      description: Idempotency-Key conflict or incompatible session state
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/ProblemDetails"
+    UnprocessableProblem:
+      description: Business rule violation (e.g., margin > 20% or missing KVKK consent)
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/ProblemDetails"
+    RateLimitedProblem:
+      description: Client rate limit exceeded
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/ProblemDetails"
+    ServiceUnavailableProblem:
+      description: Downstream PSP, CPO, or truth store temporarily unavailable (fail-closed)
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/ProblemDetails"
+
+  schemas:
+    SupportedLocale:
+      type: string
+      enum: ["tr", "en", "de", "nl"]
+
+    CurrencyCode:
+      type: string
+      enum: ["TRY", "EUR"]
+
+    CorridorFamily:
+      type: string
+      enum: ["M", "A1", "A2", "A3", "A4"]
+
+    AccessChannel:
+      type: string
+      enum: ["HUBJECT_OICP", "BILATERAL_OCPI", "AD_HOC_USER"]
+
+    PricingModel:
+      type: string
+      enum: ["RESALE_ADR_0006", "AGENCY_TR01_OPTION_E"]
+
+    PaymentMethodKind:
+      type: string
+      enum: ["FOREIGN_CARD", "DOMESTIC_CARD", "APPLE_PAY", "GOOGLE_PAY"]
+
+    MoneyMinor:
+      type: object
+      additionalProperties: false
+      required: ["amountMinor", "currency"]
+      properties:
+        amountMinor:
+          type: integer
+          format: int64
+          minimum: 0
+          description: Monetary value in integer minor units (kurus for TRY, cents for EUR)
+        currency:
+          $ref: "#/components/schemas/CurrencyCode"
+
+    FxSnapshot:
+      type: object
+      additionalProperties: false
+      required: ["snapshotId", "baseCurrency", "quoteCurrency", "rateMicros", "fixedAt"]
+      properties:
+        snapshotId:
+          type: string
+        baseCurrency:
+          $ref: "#/components/schemas/CurrencyCode"
+        quoteCurrency:
+          $ref: "#/components/schemas/CurrencyCode"
+        rateMicros:
+          type: integer
+          format: int64
+          minimum: 1
+          description: Daily FX rate scaled by 1,000,000 fixed at quote/session start
+        fixedAt:
+          type: string
+          format: date-time
+
+    GuestChannelResolution:
+      type: object
+      additionalProperties: false
+      required:
+        - evseUid
+        - cpoId
+        - selectedChannel
+        - statusFresh
+        - maxPowerKw
+        - highwayCardTerminalExpected
+        - directCardComparison
+        - localizedNotice
+      properties:
+        evseUid:
+          type: string
+        cpoId:
+          type: string
+        corridorFamily:
+          $ref: "#/components/schemas/CorridorFamily"
+        selectedChannel:
+          $ref: "#/components/schemas/AccessChannel"
+        statusFresh:
+          type: boolean
+          description: True only when live status age is < 15 minutes (CP-DATA-001)
+        maxPowerKw:
+          type: integer
+          minimum: 1
+        highwayCardTerminalExpected:
+          type: boolean
+          description: True when maxPowerKw >= 50 kW on highway DC corridor
+        directCardComparison:
+          type: object
+          additionalProperties: false
+          required: ["directCardPricePerKwhMinor", "currency", "exceedsDirectCardBand"]
+          properties:
+            directCardPricePerKwhMinor:
+              type: integer
+              format: int64
+              minimum: 0
+            currency:
+              $ref: "#/components/schemas/CurrencyCode"
+            exceedsDirectCardBand:
+              type: boolean
+              description: True when guest price exceeds CPO direct card price by > 15% (K8)
+        localizedNotice:
+          type: string
+          description: Localized channel and occupancy-fee notice in Accept-Language
+
+    CreateGuestQuoteRequest:
+      type: object
+      additionalProperties: false
+      required: ["evseUid", "displayCurrency", "pricingModel", "referenceSessionKwh"]
+      properties:
+        evseUid:
+          type: string
+          minLength: 1
+          maxLength: 64
+        corridorFamily:
+          $ref: "#/components/schemas/CorridorFamily"
+        displayCurrency:
+          $ref: "#/components/schemas/CurrencyCode"
+        pricingModel:
+          $ref: "#/components/schemas/PricingModel"
+        referenceSessionKwh:
+          type: integer
+          minimum: 1
+          maximum: 200
+        requestedMarginBps:
+          type: integer
+          minimum: 0
+          maximum: 2000
+          description: eMSP margin in basis points, capped at 2000 bps (20%) per CP-PRICE-002
+
+    GuestQuoteResponse:
+      type: object
+      additionalProperties: false
+      required:
+        - quoteId
+        - evseUid
+        - channel
+        - pricingModel
+        - merchantOfRecord
+        - billingCurrency
+        - displayCurrency
+        - pricePerKwhMinor
+        - displayPricePerKwhMinor
+        - b2bEnergyPricePerKwhMinor
+        - nonEnergyFoldedPerKwhMinor
+        - marginBps
+        - vatRateBps
+        - agencyCommissionBps
+        - directCardPricePerKwhMinor
+        - exceedsDirectCardBand
+        - fxSnapshot
+        - localizedPriceNotice
+        - expiresAt
+      properties:
+        quoteId:
+          type: string
+          format: uuid
+        evseUid:
+          type: string
+        channel:
+          $ref: "#/components/schemas/AccessChannel"
+        pricingModel:
+          $ref: "#/components/schemas/PricingModel"
+        merchantOfRecord:
+          type: string
+          enum: ["EMSP", "CPO"]
+          description: EMSP under ADR-0006 resale; CPO under TR-01 Option E agency fallback
+        billingCurrency:
+          $ref: "#/components/schemas/CurrencyCode"
+        displayCurrency:
+          $ref: "#/components/schemas/CurrencyCode"
+        pricePerKwhMinor:
+          type: integer
+          format: int64
+          minimum: 1
+          description: VAT-inclusive price per kWh in TRY kurus (TL/kWh only, no start fee)
+        displayPricePerKwhMinor:
+          type: integer
+          format: int64
+          minimum: 1
+          description: Tourist display price per kWh in displayCurrency minor units
+        b2bEnergyPricePerKwhMinor:
+          type: integer
+          format: int64
+          minimum: 0
+        nonEnergyFoldedPerKwhMinor:
+          type: integer
+          format: int64
+          minimum: 0
+        marginBps:
+          type: integer
+          minimum: 0
+          maximum: 2000
+        vatRateBps:
+          type: integer
+          minimum: 0
+          maximum: 3000
+        agencyCommissionBps:
+          type: integer
+          minimum: 0
+          maximum: 3000
+          description: Non-zero commission under AGENCY_TR01_OPTION_E; 0 under RESALE_ADR_0006
+        directCardPricePerKwhMinor:
+          type: integer
+          format: int64
+          minimum: 0
+        exceedsDirectCardBand:
+          type: boolean
+        fxSnapshot:
+          $ref: "#/components/schemas/FxSnapshot"
+        localizedPriceNotice:
+          type: string
+        expiresAt:
+          type: string
+          format: date-time
+
+    CreateGuestPreauthorizationRequest:
+      type: object
+      additionalProperties: false
+      required:
+        - quoteId
+        - guestSessionRef
+        - consentGrantRef
+        - paymentMethodKind
+        - pspPaymentToken
+        - preauthAmountMinor
+        - currency
+      properties:
+        quoteId:
+          type: string
+          format: uuid
+        guestSessionRef:
+          type: string
+          minLength: 8
+          maxLength: 64
+          description: Pseudonymous guest session reference (zero PII)
+        consentGrantRef:
+          type: string
+          minLength: 8
+          maxLength: 64
+          description: Explicit KVKK guest payment/charging consent reference
+        paymentMethodKind:
+          $ref: "#/components/schemas/PaymentMethodKind"
+        pspPaymentToken:
+          type: string
+          minLength: 8
+          maxLength: 128
+          description: PSP-tokenized payment instrument reference (never raw PAN/CVV)
+        preauthAmountMinor:
+          type: integer
+          format: int64
+          minimum: 100
+        currency:
+          $ref: "#/components/schemas/CurrencyCode"
+        threeDsReturnUrl:
+          type: string
+          format: uri
+
+    GuestPreauthorizationResponse:
+      type: object
+      additionalProperties: false
+      required:
+        - paymentId
+        - sessionId
+        - quoteId
+        - guestSessionRef
+        - ocpiTokenType
+        - ocpiWhitelist
+        - pricingModel
+        - preauthAmountMinor
+        - currency
+        - lockedPricePerKwhMinor
+        - status
+        - threeDsRequired
+        - localizedStatusMessage
+        - createdAt
+      properties:
+        paymentId:
+          type: string
+          format: uuid
+        sessionId:
+          type: string
+          format: uuid
+        quoteId:
+          type: string
+          format: uuid
+        guestSessionRef:
+          type: string
+        ocpiTokenType:
+          type: string
+          enum: ["AD_HOC_USER"]
+        ocpiWhitelist:
+          type: string
+          enum: ["NEVER"]
+        pricingModel:
+          $ref: "#/components/schemas/PricingModel"
+        preauthAmountMinor:
+          type: integer
+          format: int64
+          minimum: 100
+        currency:
+          $ref: "#/components/schemas/CurrencyCode"
+        lockedPricePerKwhMinor:
+          type: integer
+          format: int64
+          minimum: 1
+        status:
+          type: string
+          enum: ["THREE_DS_PENDING", "PREAUTHORIZED", "SESSION_STARTED"]
+        threeDsRequired:
+          type: boolean
+        threeDsChallengeUrl:
+          type: string
+          format: uri
+        localizedStatusMessage:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+
+    GuestReceiptResponse:
+      type: object
+      additionalProperties: false
+      required:
+        - paymentId
+        - sessionId
+        - cdrUid
+        - guestSessionRef
+        - evseUid
+        - corridorFamily
+        - pricingModel
+        - merchantOfRecord
+        - locale
+        - currency
+        - displayCurrency
+        - energyDeliveredWh
+        - lockedPricePerKwhMinor
+        - subtotalExclVatMinor
+        - vatRateBps
+        - vatAmountMinor
+        - totalAmountMinor
+        - displayTotalAmountMinor
+        - preauthAmountMinor
+        - refundedAmountMinor
+        - agencyCommissionMinor
+        - fxSnapshot
+        - localizedReceiptSummary
+        - issuedAt
+      properties:
+        paymentId:
+          type: string
+          format: uuid
+        sessionId:
+          type: string
+          format: uuid
+        cdrUid:
+          type: string
+        guestSessionRef:
+          type: string
+        evseUid:
+          type: string
+        corridorFamily:
+          $ref: "#/components/schemas/CorridorFamily"
+        pricingModel:
+          $ref: "#/components/schemas/PricingModel"
+        merchantOfRecord:
+          type: string
+          enum: ["EMSP", "CPO"]
+        locale:
+          $ref: "#/components/schemas/SupportedLocale"
+        currency:
+          $ref: "#/components/schemas/CurrencyCode"
+        displayCurrency:
+          $ref: "#/components/schemas/CurrencyCode"
+        energyDeliveredWh:
+          type: integer
+          format: int64
+          minimum: 0
+        lockedPricePerKwhMinor:
+          type: integer
+          format: int64
+          minimum: 1
+        subtotalExclVatMinor:
+          type: integer
+          format: int64
+          minimum: 0
+        vatRateBps:
+          type: integer
+          minimum: 0
+          maximum: 3000
+        vatAmountMinor:
+          type: integer
+          format: int64
+          minimum: 0
+        totalAmountMinor:
+          type: integer
+          format: int64
+          minimum: 0
+        displayTotalAmountMinor:
+          type: integer
+          format: int64
+          minimum: 0
+        preauthAmountMinor:
+          type: integer
+          format: int64
+          minimum: 0
+        refundedAmountMinor:
+          type: integer
+          format: int64
+          minimum: 0
+        agencyCommissionMinor:
+          type: integer
+          format: int64
+          minimum: 0
+        fxSnapshot:
+          $ref: "#/components/schemas/FxSnapshot"
+        localizedReceiptSummary:
+          type: string
+        issuedAt:
+          type: string
+          format: date-time
+
+    ProblemDetails:
+      type: object
+      additionalProperties: false
+      required: ["type", "title", "status", "detail"]
+      properties:
+        type:
+          type: string
+          format: uri
+        title:
+          type: string
+        status:
+          type: integer
+          minimum: 400
+          maximum: 599
+        detail:
+          type: string
+        instance:
+          type: string
+        code:
+          type: string
+        requestId:
+          type: string
+          format: uuid
+        traceparent:
+          type: string
