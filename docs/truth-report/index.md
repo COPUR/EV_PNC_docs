@@ -14,6 +14,7 @@ One page every Friday: where each gate criterion (K1 to K9 and K1-H, see [go/no-
 
 | Date | Report |
 |---|---|
+| 2026-12-04 | [2026-12-04](2026-12-04.md) (Friday edition, 3 days before 7 Dec 2026 gate) |
 | 2026-12-03 | [2026-12-03](2026-12-03.md) (pre-gate report ahead of 7 Dec 2026; 5 Fridays missed since baseline) |
 | 2026-10-25 | [Baseline](2026-10-25-baseline.md) (first report, drafted on a Sunday; the first Friday report is 2026-10-30) |
 
