@@ -22,9 +22,10 @@ const (
 )
 
 var (
-	rePartyID = regexp.MustCompile(`^[A-Z0-9]{3}$`)
-	reEMAID   = regexp.MustCompile(`^[A-Z]{2}-?[A-Z0-9]{3}-?[A-Z0-9]{9}(-?[A-Z0-9])?$`)
-	reDateISO = regexp.MustCompile(`^\d{4}-\d{2}-\d{2}$`)
+	rePartyID         = regexp.MustCompile(`^[A-Z0-9]{3}$`)
+	reEMAIDCompact    = regexp.MustCompile(`^[A-Z]{2}[A-Z0-9]{3}[A-Z0-9]{9}[A-Z0-9]?$`)
+	reEMAIDHyphenated = regexp.MustCompile(`^[A-Z]{2}-[A-Z0-9]{3}-[A-Z0-9]{9}(-[A-Z0-9])?$`)
+	reDateISO         = regexp.MustCompile(`^\d{4}-\d{2}-\d{2}$`)
 
 	validStatuses = map[string]bool{
 		"pending":        true,
@@ -46,6 +47,13 @@ var (
 		CheckAC1EVRoaming,
 		CheckAC2Hubject,
 		CheckAC3GIREVE,
+	}
+
+	knownCheckIDs = map[string]bool{
+		CheckAC1EPDK:      true,
+		CheckAC1EVRoaming: true,
+		CheckAC2Hubject:   true,
+		CheckAC3GIREVE:    true,
 	}
 )
 
@@ -95,8 +103,8 @@ func ValidateEMAIDPrefixMatch(emaid, expectedCountryCode, expectedPartyID string
 	if err != nil {
 		return err
 	}
-	if !reEMAID.MatchString(emaid) {
-		return fmt.Errorf("emaid %q does not match ISO 15118-2 Annex H format", emaid)
+	if !reEMAIDCompact.MatchString(emaid) && !reEMAIDHyphenated.MatchString(emaid) {
+		return fmt.Errorf("emaid %q does not match ISO 15118-2 Annex H format (compact or consistently hyphenated)", emaid)
 	}
 	compact := strings.ReplaceAll(emaid, "-", "")
 	if !strings.HasPrefix(compact, derived.EMAIDPrefixCompact) {
@@ -216,6 +224,9 @@ func ValidateEvidenceRows(rows []EvidenceRow) EvidenceResult {
 			res.Errors = append(res.Errors, fmt.Sprintf("line %d: empty check_id", row.Line))
 			continue
 		}
+		if !knownCheckIDs[row.CheckID] {
+			res.Errors = append(res.Errors, fmt.Sprintf("line %d: unknown check_id %q", row.Line, row.CheckID))
+		}
 		if prev, dup := byCheck[row.CheckID]; dup {
 			res.Errors = append(res.Errors, fmt.Sprintf("duplicate check_id %q (lines %d and %d)", row.CheckID, prev.Line, row.Line))
 		}
@@ -235,7 +246,7 @@ func ValidateEvidenceRows(rows []EvidenceRow) EvidenceResult {
 		}
 
 		if row.CandidatePartyID != "" {
-			derived, err := ValidateTRProviderID(row.CountryCode, row.CandidatePartyID)
+			derived, err := ValidateTRProviderID(TRCountryCode, row.CandidatePartyID)
 			if err != nil {
 				res.Errors = append(res.Errors, fmt.Sprintf("%s: %v", row.CheckID, err))
 			} else {
@@ -245,11 +256,16 @@ func ValidateEvidenceRows(rows []EvidenceRow) EvidenceResult {
 			}
 		}
 
+		missingEvidenceRef := row.EvidenceRef == "" || strings.EqualFold(row.EvidenceRef, "none")
+		if row.EvidenceLabel == "F" && missingEvidenceRef {
+			res.Errors = append(res.Errors, fmt.Sprintf("%s: evidence_label \"F\" requires non-empty evidence_ref", row.CheckID))
+		}
+
 		if row.Status == "confirmed" {
 			if row.EvidenceLabel != "F" {
 				res.Errors = append(res.Errors, fmt.Sprintf("%s: confirmed status requires evidence_label \"F\", got %q", row.CheckID, row.EvidenceLabel))
 			}
-			if row.EvidenceRef == "" || strings.EqualFold(row.EvidenceRef, "none") {
+			if missingEvidenceRef && row.EvidenceLabel != "F" {
 				res.Errors = append(res.Errors, fmt.Sprintf("%s: confirmed status requires non-empty evidence_ref", row.CheckID))
 			}
 			if row.CandidatePartyID == "" {

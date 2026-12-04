@@ -88,11 +88,14 @@ func TestValidateEMAIDPrefixMatch(t *testing.T) {
 		cc    string
 		pid   string
 	}{
-		{"TRZESC12345678", "TR", "EVX"},      // prefix mismatch
-		{"TR-EVX-SHORT", "TR", "EVX"},        // malformed instance length
-		{"tr-evx-c12345678", "TR", "EVX"},    // lowercase rejected
-		{"TREVXC12345678", "DE", "EVX"},      // invalid country code
-		{"TREVXC12345678", "TR", "BAD!"},     // invalid party id
+		{"TRZESC12345678", "TR", "EVX"},   // prefix mismatch
+		{"TR-EVX-SHORT", "TR", "EVX"},     // malformed instance length
+		{"tr-evx-c12345678", "TR", "EVX"}, // lowercase rejected
+		{"TR-EVXC12345678", "TR", "EVX"},  // mixed separator rejected
+		{"TREVX-C12345678", "TR", "EVX"},  // mixed separator rejected
+		{"TREVXC12345678-9", "TR", "EVX"}, // mixed check-digit separator rejected
+		{"TREVXC12345678", "DE", "EVX"},   // invalid country code
+		{"TREVXC12345678", "TR", "BAD!"},  // invalid party id
 	}
 	for _, tc := range invalidCases {
 		if err := ValidateEMAIDPrefixMatch(tc.emaid, tc.cc, tc.pid); err == nil {
@@ -195,7 +198,8 @@ func TestValidateEvidenceSchemaErrors(t *testing.T) {
 		"check_id,criterion,authority,country_code,candidate_party_id,status,evidence_label,evidence_ref,owner,updated_date",
 		",Empty,EPDK,TR,,pending,U,none,PO,2026-12-03",
 		"AC-1-EPDK,EPDK,EPDK,DE,bad,bogus,Z,none,PO,2026-12-03",
-		"AC-1-EPDK,Dup,EPDK,TR,,pending,U,none,PO,2026-12-03",
+		"AC-1-EPDK,Dup,EPDK,TR,,not_applicable,F,none,PO,2026-12-03",
+		"AC-9-UNKNOWN,Unknown,Other,TR,,pending,U,none,PO,2026-12-03",
 	}, "\n")
 	resBad, err := ValidateEvidenceReader(strings.NewReader(dupAndBadRows))
 	if err != nil {
@@ -203,10 +207,13 @@ func TestValidateEvidenceSchemaErrors(t *testing.T) {
 	}
 	for _, want := range []string{
 		"empty check_id",
+		`unknown check_id "AC-9-UNKNOWN"`,
 		"duplicate check_id",
 		`country_code must be "TR"`,
+		`party_id "bad" must match`,
 		"invalid status",
 		"invalid evidence_label",
+		`evidence_label "F" requires non-empty evidence_ref`,
 		"missing required check_id",
 	} {
 		assertContains(t, resBad.Errors, want)
