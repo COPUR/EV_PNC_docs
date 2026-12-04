@@ -12,6 +12,7 @@ Source of truth for the EV_PNC platform: a neutral eMSP integration layer for Tu
 | [Kafka backend & event catalogue](architecture/kafka-backend/README.md) | 26 principles, tech stack, ADRs `0008`–`0015`, 22-topic `BACKWARD_TRANSITIVE` catalogue |
 | [API versioning & sunset policy](architecture/api-versioning-and-sunset-policy.md) | `/v1/` URI versioning, RFC 8594 `Deprecation`/`Sunset`/`Link` headers, RFC 9457 errors |
 | [Corridor pilot](pilot/index.md) | Scope, KPIs, requirements, acceptance features, tasks, go/no-go criteria (Turkish) |
+| [Compliance (TR-03)](compliance/tr-03-provider-id-and-emaid-prefix.md) | TR country code, OCPI party ID, OICP ProviderID, EMAID prefix spec and Gate K5 evidence register |
 | [Truth reports](truth-report/index.md) | Weekly one-page status per gate criterion |
 | [Archive](archive/index.md) | Earlier RFP drafts, superseded |
 
