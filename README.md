@@ -22,11 +22,37 @@ Source: [platform-c4-landscape.puml](docs/architecture/diagrams/platform-c4-land
 
 Source: [pnc-roaming-authorize-sequence.puml](docs/architecture/diagrams/pnc-roaming-authorize-sequence.puml)
 
-## Verification
+## Ownership
+
+- **Owning squad:** PLT Platform (`platform-agent`, Kaneo board `PLT`)
+- **CI & merge policy:** Changes land via pull request only. Every pull request runs Go validation (`docs / validate`), secret & hygiene scanning (`audit / gitleaks`, `audit / repository audit`), automated review (`review / verdict`), and the merge gate (`approve / ci-approver`). See [docs/ci-gates.md](docs/ci-gates.md).
+- **Release & delivery metrics:** Only `cicd-agent` merges to protected `main`; lead time and deployment frequency are recorded from the first merge.
+
+## How to run
+
+Prerequisites: Go 1.27+ (Zero-Python stack per `ADR-0021`).
+
+Run the documentation catalogue validators locally from the repository root:
+
 ```bash
-(cd tools && go vet ./... && go test -race -v ./...)
 (cd tools && go run ./cmd/eventflow-check ../docs/architecture/kafka-backend/tools/topics.csv --strict)
 (cd tools && go run ./cmd/packaging-check ../docs/architecture/kafka-backend/tools/components_v2_1.csv --strict)
+```
+
+Browse programme documentation under `docs/` starting from [docs/index.md](docs/index.md) (navigation structure in [mkdocs.yml](mkdocs.yml)).
+
+## How to test
+
+Run static analysis (`go vet`), unit tests, and the end-to-end walking skeleton smoke test (`TestWalkingSkeletonSmoke`) with the race detector enabled:
+
+```bash
+(cd tools && go vet ./... && go test -race -v ./...)
+```
+
+Run only the end-to-end walking skeleton smoke test:
+
+```bash
+(cd tools && go test -race -v -run TestWalkingSkeletonSmoke .)
 ```
 
 Apache-2.0.

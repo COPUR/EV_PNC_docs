@@ -47,3 +47,38 @@ func TestDetectsSDPViolationAndMainSequenceDistance(t *testing.T) {
 		t.Fatalf("expected 1 SDP violation, got %v", res2.SDPViolations)
 	}
 }
+
+func TestCheckFileReaderAndRowEdgeCases(t *testing.T) {
+	if _, err := CheckFile(filepath.Join(t.TempDir(), "missing.csv")); err == nil {
+		t.Fatalf("expected error for missing file")
+	}
+
+	if _, err := CheckReader(strings.NewReader("\"unclosed")); err == nil {
+		t.Fatalf("expected csv parse error")
+	}
+
+	emptyRes, err := CheckReader(strings.NewReader("component,repo,kind,abstractness,depends_on\n"))
+	if err != nil {
+		t.Fatalf("unexpected error for header-only csv: %v", err)
+	}
+	if len(emptyRes.Errors) == 0 {
+		t.Fatalf("expected error for empty data rows")
+	}
+
+	if _, err := CheckReader(strings.NewReader("component,repo\na,r\n")); err == nil {
+		t.Fatalf("expected missing required column error")
+	}
+
+	if _, err := CheckReader(strings.NewReader("component,repo,kind,abstractness,depends_on\na,r,lib,not-a-float,-\n")); err == nil {
+		t.Fatalf("expected invalid abstractness error")
+	}
+
+	// Duplicate dependency and unknown dependency handling.
+	res := CheckRows([]ComponentRow{
+		{Component: "core", Repo: "r1", Kind: "lib", Abstractness: 1.0, DependsOn: nil},
+		{Component: "svc", Repo: "r2", Kind: "svc", Abstractness: 0.0, DependsOn: []string{"core", "core", "ghost"}},
+	})
+	if len(res.Errors) != 1 || !strings.Contains(res.Errors[0], "unknown dependency") {
+		t.Fatalf("expected single unknown dependency error, got %v", res.Errors)
+	}
+}
