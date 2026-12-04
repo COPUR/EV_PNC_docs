@@ -39,5 +39,7 @@ nav:
   - Truth reports:
       - Rules: truth-report/index.md
       - Template: truth-report/TEMPLATE.md
+      - 2026-12-04: truth-report/2026-12-04.md
+      - 2026-12-03: truth-report/2026-12-03.md
       - 2026-10-25 baseline: truth-report/2026-10-25-baseline.md
   - Archive: archive/index.md
