@@ -14,6 +14,7 @@ Source of truth for the EV_PNC platform: a neutral eMSP integration layer for Tu
 | [Corridor pilot](pilot/index.md) | Scope, KPIs, requirements, acceptance features, tasks, go/no-go criteria (Turkish) |
 | [Compliance (TR-03)](compliance/tr-03-provider-id-and-emaid-prefix.md) | TR country code, OCPI party ID, OICP ProviderID, EMAID prefix spec and Gate K5 evidence register |
 | [Truth reports](truth-report/index.md) | Weekly one-page status per gate criterion |
+| [Legal & compliance (P0-04)](compliance/p0-04-counsel-package-register.md) | Consolidated counsel package scope manifest (`Law 6493`, `TR-01/02/04/05/06/23`), Gate K4 dependencies, and single-dispatch evidence register |
 | [Archive](archive/index.md) | Earlier RFP drafts, superseded |
 
 ## Architecture Diagrams
