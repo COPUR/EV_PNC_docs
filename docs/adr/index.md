@@ -1,6 +1,6 @@
 # Architecture decision records
 
-One numbering for the whole EV_PNC platform. ADRs `0008`–`0015` live under `docs/architecture/kafka-backend/adr/` and `0019` lives under `docs/architecture/vehicle-integration/adr/`. The next free number is **ADR-0024**.
+One numbering for the whole EV_PNC platform. ADRs `0008`–`0015` live under `docs/architecture/kafka-backend/adr/` and `0019` lives under `docs/architecture/vehicle-integration/adr/`. The next free number is **ADR-0026**.
 
 | ADR | Title | Status |
 |---|---|---|
@@ -14,6 +14,8 @@ One numbering for the whole EV_PNC platform. ADRs `0008`–`0015` live under `do
 | [0021](0021-zero-python-enterprise-stack-guardrail.md) | Zero-Python enterprise stack guardrail across platform services, contracts, analytics, simulators, and tooling | accepted (2026-12-02) |
 | [0022](0022-redis-caching-pubsub-streams-tracing-resilience-guardrail.md) | Redis caching, Pub/Sub vs Streams, webhook durability, and distributed tracing guardrail | accepted (2026-12-02) |
 | [0023](0023-kafka-strimzi-kraft-consumer-resilience-and-tracing-guardrail.md) | Kafka 4.3.2 KRaft, Strimzi 1.3.1, consumer resilience, and OpenTelemetry tracing guardrail | accepted (2026-12-02) |
+| [0024](0024-adr-0021-amendment-portfolio-python-decision.md) | Portfolio Compiler & Serverless Python Boundary (ADR-0021 Amendment Decision) | accepted (2026-12-02 · Go 1.27 Port <= 2027-01-01) |
+| [0025](0025-supply-chain-sbom-policy-as-code-and-high-cve-sla.md) | Supply-Chain Security (SHA Pinning, SBOM/Provenance, Policy-as-Code), MongoDB LTS Lifecycle, and HIGH CVE SLA | accepted (2026-12-02) |
 
 ADR-0001 to 0006 come from the roaming hub analysis (`roaming-hubs/specs/adr/`) and are copied here unchanged. From now on they live here only.
 
