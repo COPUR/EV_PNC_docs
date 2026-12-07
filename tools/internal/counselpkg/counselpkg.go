@@ -104,7 +104,11 @@ func ValidateEvidence(r io.Reader) (*ValidationResult, error) {
 		return nil, fmt.Errorf("read header: %w", err)
 	}
 	for i := range header {
-		header[i] = strings.TrimSpace(header[i])
+		h := strings.TrimSpace(header[i])
+		if i == 0 {
+			h = strings.TrimPrefix(h, "\uFEFF")
+		}
+		header[i] = h
 	}
 	if !slices.Equal(header, expectedHeader) {
 		return nil, fmt.Errorf("invalid CSV header: got %v, want %v", header, expectedHeader)
@@ -113,8 +117,6 @@ func ValidateEvidence(r io.Reader) (*ValidationResult, error) {
 	res := &ValidationResult{}
 	seen := make(map[string]EvidenceRow, len(RequiredTopics))
 	packageIDs := make(map[string]struct{})
-	dispatchedCount := 0
-	answeredCount := 0
 
 	lineNum := 1
 	for {
@@ -163,6 +165,12 @@ func ValidateEvidence(r io.Reader) (*ValidationResult, error) {
 		}
 		if row.Owner == "" {
 			res.Errors = append(res.Errors, fmt.Sprintf("%s: owner must not be empty", prefix))
+		} else if containsPrivateContact(row.Owner) {
+			res.Errors = append(res.Errors, fmt.Sprintf("%s: owner must not contain e-mail addresses in this public repository", prefix))
+		}
+
+		if containsPrivateContact(row.EvidenceRef) {
+			res.Errors = append(res.Errors, fmt.Sprintf("%s: evidence_ref must not contain e-mail addresses in this public repository", prefix))
 		}
 
 		if _, err := time.Parse("2006-01-02", row.UpdatedDate); err != nil {
@@ -179,10 +187,14 @@ func ValidateEvidence(r io.Reader) (*ValidationResult, error) {
 			res.Errors = append(res.Errors, fmt.Sprintf("%s: invalid evidence_label %q (want F, K, I, or U)", prefix, row.EvidenceLabel))
 		}
 
-		hasRealRef := row.EvidenceRef != "" && !strings.EqualFold(row.EvidenceRef, "none")
+		hasRealRef := isRealEvidenceRef(row.EvidenceRef)
 
 		if row.EvidenceLabel == "F" && !hasRealRef {
-			res.Errors = append(res.Errors, fmt.Sprintf("%s: evidence_label=F requires a non-empty evidence_ref (not \"none\")", prefix))
+			res.Errors = append(res.Errors, fmt.Sprintf("%s: evidence_label=F requires a non-empty evidence_ref (not placeholder)", prefix))
+		}
+
+		if row.DispatchStatus == "pending" && row.AnswerStatus == "pending" && row.EvidenceLabel == "F" {
+			res.Errors = append(res.Errors, fmt.Sprintf("%s: pending row must not claim evidence_label=F before dispatch or answer", prefix))
 		}
 
 		if row.PackageID != "" {
@@ -197,35 +209,43 @@ func ValidateEvidence(r io.Reader) (*ValidationResult, error) {
 		}
 
 		if row.DispatchStatus == "dispatched" {
-			dispatchedCount++
 			if row.PackageID == "" {
 				res.Errors = append(res.Errors, fmt.Sprintf("%s: dispatch_status=dispatched requires a non-empty package_id", prefix))
 			}
 			if row.EvidenceLabel != "F" {
 				res.Errors = append(res.Errors, fmt.Sprintf("%s: dispatch_status=dispatched requires evidence_label=F (got %q)", prefix, row.EvidenceLabel))
 			}
-			if !hasRealRef {
-				res.Errors = append(res.Errors, fmt.Sprintf("%s: dispatch_status=dispatched requires a non-empty evidence_ref (not \"none\")", prefix))
+			if !hasRealRef && row.EvidenceLabel != "F" {
+				res.Errors = append(res.Errors, fmt.Sprintf("%s: dispatch_status=dispatched requires a non-empty evidence_ref (not placeholder)", prefix))
 			}
 		}
 
 		if row.AnswerStatus == "answered" {
-			answeredCount++
 			if row.DispatchStatus != "dispatched" {
 				res.Errors = append(res.Errors, fmt.Sprintf("%s: answer_status=answered requires dispatch_status=dispatched", prefix))
 			}
 			if row.EvidenceLabel != "F" {
 				res.Errors = append(res.Errors, fmt.Sprintf("%s: answer_status=answered requires evidence_label=F (got %q)", prefix, row.EvidenceLabel))
 			}
-			if !hasRealRef {
-				res.Errors = append(res.Errors, fmt.Sprintf("%s: answer_status=answered requires a non-empty evidence_ref (not \"none\")", prefix))
+			if !hasRealRef && row.EvidenceLabel != "F" {
+				res.Errors = append(res.Errors, fmt.Sprintf("%s: answer_status=answered requires a non-empty evidence_ref (not placeholder)", prefix))
 			}
 		}
 	}
 
+	dispatchedRequired := 0
+	answeredRequired := 0
 	for _, req := range RequiredTopics {
-		if _, ok := seen[req]; !ok {
+		row, ok := seen[req]
+		if !ok {
 			res.Errors = append(res.Errors, fmt.Sprintf("missing required topic_id %q", req))
+			continue
+		}
+		if row.DispatchStatus == "dispatched" {
+			dispatchedRequired++
+		}
+		if row.AnswerStatus == "answered" {
+			answeredRequired++
 		}
 	}
 
@@ -238,11 +258,11 @@ func ValidateEvidence(r io.Reader) (*ValidationResult, error) {
 		res.Errors = append(res.Errors, fmt.Sprintf("single-package violation: all dispatched topics must share one package_id, found %v", ids))
 	}
 
-	if dispatchedCount > 0 && dispatchedCount < len(RequiredTopics) {
-		res.Warnings = append(res.Warnings, fmt.Sprintf("partial dispatch: %d of %d required topics marked dispatched (SEC-2 requires one consolidated package)", dispatchedCount, len(RequiredTopics)))
+	if dispatchedRequired > 0 && dispatchedRequired < len(RequiredTopics) {
+		res.Warnings = append(res.Warnings, fmt.Sprintf("partial dispatch: %d of %d required topics marked dispatched (SEC-2 requires one consolidated package)", dispatchedRequired, len(RequiredTopics)))
 	}
 
-	if len(res.Errors) == 0 && dispatchedCount == len(RequiredTopics) && len(packageIDs) == 1 {
+	if len(res.Errors) == 0 && dispatchedRequired == len(RequiredTopics) && len(packageIDs) == 1 {
 		for id := range packageIDs {
 			res.SinglePackageID = id
 		}
@@ -257,8 +277,23 @@ func ValidateEvidence(r io.Reader) (*ValidationResult, error) {
 			}
 		}
 		res.GateK4Ready = k4OK
-		res.AllReady = answeredCount == len(RequiredTopics)
+		res.AllReady = answeredRequired == len(RequiredTopics)
 	}
 
 	return res, nil
+}
+
+func isRealEvidenceRef(ref string) bool {
+	s := strings.ToLower(strings.TrimSpace(ref))
+	switch s {
+	case "", "none", "n/a", "na", "tbd", "-", "pending", "null":
+		return false
+	default:
+		return true
+	}
+}
+
+func containsPrivateContact(s string) bool {
+	lower := strings.ToLower(s)
+	return strings.Contains(lower, "@") || strings.Contains(lower, "mailto:")
 }

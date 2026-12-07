@@ -1,6 +1,6 @@
 # P0-04: Consolidated Legal Counsel Package Scope & Gate K4 Register
 
-**Card:** `SEC-2` (`[P0-04] Engage counsel and send one consolidated question set`) · **Epic:** E1 Legal, compliance and consent · **Gate:** **K4** (blocking all hub contracts; [go-no-go.md](../pilot/go-no-go.md)) · **Last updated:** 2026-12-04
+**Card:** `SEC-2` (`[P0-04] Engage counsel and send one consolidated question set`) · **Epic:** E1 Legal, compliance and consent · **Gate:** **K4** (blocking all hub contracts; [go-no-go.md](../pilot/go-no-go.md)) · **Last updated:** 2026-12-07
 
 > **Public repository note.** Per [docs/index.md](../index.md), negotiation material, e-mail drafts, full legal question sets, counsel contact/engagement documents, third-party contract attachments, and the K6 commercial ceiling are intentionally **not** published in this public repository; they stay in the Product Owner's private files. This document records the **public-safe consolidated package scope manifest, dependency map, single-dispatch completeness rules, and evidence register** for `SEC-2` (`P0-04`). Every claim below carries a label: **F** (sourced fact), **K** (product owner input to verify), **I** (inference), or **U** (unknown / pending external counsel reply).
 
@@ -22,7 +22,7 @@ flowchart LR
     P004 --> TR06["TR-06 / DEC-13<br/>B2C TL/kWh & 25% Tier Rule"]
     P004 --> TR23["TR-23 / SEC-11<br/>Hub Contracts & AUP Review"]
 
-    Q6493 --> P005["P0-05<br/>Payments Money-Flow ADR"]
+    Q6493 --> P005["PLT-12 / P0-05<br/>Payments Money-Flow ADR"]
     Q6493 --> P311["SEC-15 / P3-11<br/>Receipt & e-Invoice Issuer"]
     TR01 --> K4["Gate K4 Legal<br/>(Blocks All Hub Contracts)"]
     TR01 --> ADR06["ADR-0006<br/>Guest Pricing / Fallback E"]
@@ -33,7 +33,7 @@ flowchart LR
     TR06 --> K8["Gate K8 Price<br/>(ADR-0006 & Margin Cap)"]
 ```
 
-> **ADR numbering note (F):** In Kaneo, card `P0-05` carries the title `[P0-05] ADR-001: money flow without holding funds` (payments-domain ADR). That is distinct from [ADR-0001: Translate at the edge](../adr/0001-translate-at-the-edge.md) in this repository.
+> **ADR numbering note (F):** In Kaneo, card `PLT-12` carries the title `[P0-05] ADR-001: money flow without holding funds` (payments-domain ADR). That is distinct from [ADR-0001: Translate at the edge](../adr/0001-translate-at-the-edge.md) in this repository.
 
 ## 3. Consolidated Package Scope Manifest (7 Mandatory Blocks)
 
@@ -41,7 +41,7 @@ The private legal question set prepared and held by the Product Owner MUST cover
 
 | Topic ID | Public-Safe Scope Summary (From Repository Sources) | Target Cards | Gate / ADR Impact | Private PO Inputs / Attachments (Off-Repo) | Label |
 |---|---|---|---|---|---|
-| `LAW-6493` | Law No. 6493 (payment services / TCMB boundary) for candidate non-custodial money-flow models (licensed PSP split settlement vs. CPO merchant-of-record vs. platform merchant-of-record), background Plug&Charge / guest tokenized card flows, and B2C receipt/e-invoice (`e-Arşiv` / `e-Fatura`) issuer responsibility. | `P0-05`, `SEC-15` (`P3-11`) | Payments money-flow ADR, `P3-11` | Private Law 6493 question text; candidate PSP flow diagram | **F / U** |
+| `LAW-6493` | Law No. 6493 (payment services / TCMB boundary) for candidate non-custodial money-flow models (licensed PSP split settlement vs. CPO merchant-of-record vs. platform merchant-of-record), background Plug&Charge / guest tokenized card flows, and B2C receipt/e-invoice (`e-Arşiv` / `e-Fatura`) issuer responsibility. | `PLT-12` (`P0-05`), `SEC-15` (`P3-11`) | Payments money-flow ADR, `P3-11` | Private Law 6493 question text; candidate PSP flow diagram | **F / U** |
 | `TR-01` | Electricity Market Law No. 6446 & EPDK *Şarj Hizmeti Yönetmeliği*: whether a non-CPO eMSP without an EPDK operator licence may resell EV charging at its own B2C price (`ADR-0006`, bilateral OCPI or hub roaming), and validation of **Fallback Option E (Agency / commission model)** where the CPO's published `TL/kWh` price is shown. | `SEC-6` | **Gate K4 (blocker)**, [ADR-0006](../adr/0006-guest-pricing.md) | Private `TR-01` legal questions | **F / U** |
 | `TR-02` | Primary-text verification of the EPDK 30-day roaming/interoperability agreement notification rule for bilateral OCPI agreements and hub-mediated CPO connections (e.g., ZES via Hubject OICP). Current understanding is secondary-source only (**U**). | `SEC-7` | Roaming compliance | Private `TR-02` legal questions | **U** |
 | `TR-04` | Turkish legal entity contracting with EU hubs (Hubject GmbH, Germany; GIREVE SAS, France), EUR invoice currency, SEPA/SWIFT EUR payment route, reverse-charge VAT (`KDV-2`), and corporate withholding / stamp tax review. | `SEC-9` | **Gate K7 (per hub)** | Private `TR-04` legal/tax questions | **F / U** |
@@ -57,7 +57,7 @@ The canonical machine-checked register lives in [p0-04-evidence.csv](p0-04-evide
 
 | Topic ID | Target Cards | Gate Impact | Package ID | Dispatch Status | Answer Status | Label | Evidence Ref | Owner |
 |---|---|---|---|---|---|---|---|---|
-| `LAW-6493` | `P0-05`, `SEC-15` | Payments money-flow ADR, `P3-11` | *(unset)* | `pending` | `pending` | **U** | `none` | PO + Counsel (human) |
+| `LAW-6493` | `PLT-12` (`P0-05`), `SEC-15` | Payments money-flow ADR, `P3-11` | *(unset)* | `pending` | `pending` | **U** | `none` | PO + Counsel (human) |
 | `TR-01` | `SEC-6` | **K4 (blocker)**, `ADR-0006` | *(unset)* | `pending` | `pending` | **U** | `none` | PO + Counsel (human) |
 | `TR-02` | `SEC-7` | Roaming compliance | *(unset)* | `pending` | `pending` | **U** | `none` | PO + Counsel (human) |
 | `TR-04` | `SEC-9` | **K7 (per hub)** | *(unset)* | `pending` | `pending` | **U** | `none` | PO + Counsel (human) |
@@ -69,8 +69,10 @@ The canonical machine-checked register lives in [p0-04-evidence.csv](p0-04-evide
 
 1. **Complete 7-block set:** [p0-04-evidence.csv](p0-04-evidence.csv) MUST contain each of the seven canonical `topic_id` values (`LAW-6493`, `TR-01`, `TR-02`, `TR-04`, `TR-05`, `TR-06`, `TR-23`) exactly once; unknown or duplicate rows fail validation.
 2. **One consolidated package (not six e-mails):** Every row marked `dispatched` or `answered` MUST carry a non-empty `package_id`, and all dispatched/answered rows MUST share the **exact same `package_id`**. Splitting topics across multiple distinct `package_id` values fails validation.
-3. **Zero-fabrication rule:**
-   - Any row labelled `F` MUST provide a non-empty `evidence_ref` (not `none`) pointing to the Product Owner's private archive/ticket reference (never pasting private e-mails, counsel contacts, or privileged legal memos into this public repo).
+3. **Zero-fabrication & public-repo privacy rules:**
+   - Any row labelled `F` MUST provide a non-empty `evidence_ref` (not a placeholder such as `none`, `N/A`, `TBD`, `-`, or `pending`) pointing to the Product Owner's private archive/ticket reference.
+   - Rows with both `dispatch_status=pending` and `answer_status=pending` MUST NOT claim `evidence_label=F`.
+   - `evidence_ref` and `owner` MUST NOT contain e-mail addresses (`@` / `mailto:`), enforcing the public-repository disclosure boundary (private e-mails, counsel contacts, and privileged legal memos stay off-repo).
    - `dispatch_status=dispatched` requires a non-empty `package_id`, `evidence_label=F`, and a valid `evidence_ref`.
    - `answer_status=answered` requires `dispatch_status=dispatched`, `evidence_label=F`, and a valid `evidence_ref`.
    - `updated_date` MUST be a valid `YYYY-MM-DD` date.
@@ -104,4 +106,4 @@ Pass `--require-k4` (or `--require-all`) when checking whether Gate K4 legal evi
 - [docs/architecture/kafka-backend/adr/0013-personal-data-on-the-log.md](../architecture/kafka-backend/adr/0013-personal-data-on-the-log.md) — Personal data on Kafka, H3 res-8 reduction after 90 days, KVKK Art. 7/9/12 (**F**)
 - [docs/architecture/vehicle-integration/01-oem-interface-analysis.md](../architecture/vehicle-integration/01-oem-interface-analysis.md) — §7 Legal & KVKK flags (`L1..L10`, `VH-01`) (**F**)
 - `architecture/consent-boundary-review.md` (repository root) — §9 open legal question on e-Devlet MCS controller proof & `TR-05` (**F / I**)
-- Kaneo cards: `SEC-2` (`P0-04`), `SEC-6` (`TR-01`), `SEC-7` (`TR-02`), `SEC-9` (`TR-04`), `SEC-10` (`TR-05`), `SEC-11` (`TR-23`), `SEC-12` (`K-01`), `SEC-15` (`P3-11`), `SEC-17` (`TR-27`), `DEC-13` (`TR-06`), `P0-05` (**F**)
+- Kaneo cards: `SEC-2` (`P0-04`), `SEC-6` (`TR-01`), `SEC-7` (`TR-02`), `SEC-9` (`TR-04`), `SEC-10` (`TR-05`), `SEC-11` (`TR-23`), `SEC-12` (`K-01`), `SEC-15` (`P3-11`), `SEC-17` (`TR-27`), `DEC-13` (`TR-06`), `PLT-12` (`P0-05`) (**F**)

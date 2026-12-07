@@ -27,7 +27,11 @@ func run(args []string, stdout, stderr io.Writer) int {
 
 	var positional []string
 	var flagArgs []string
-	for _, a := range args {
+	for i, a := range args {
+		if a == "--" {
+			positional = append(positional, args[i+1:]...)
+			break
+		}
 		if strings.HasPrefix(a, "-") {
 			flagArgs = append(flagArgs, a)
 		} else {

@@ -1,5 +1,5 @@
 topic_id,block_title,target_cards,gate_impact,package_id,dispatch_status,answer_status,evidence_label,evidence_ref,owner,updated_date
-LAW-6493,Law 6493 payment services licensing boundary and non-custodial money-flow model,P0-05;SEC-15,Payments money-flow ADR;P3-11,,pending,pending,U,none,PO + Counsel (human),2026-12-04
+LAW-6493,Law 6493 payment services licensing boundary and non-custodial money-flow model,PLT-12;SEC-15,Payments money-flow ADR;P3-11,,pending,pending,U,none,PO + Counsel (human),2026-12-07
 TR-01,EPDK charging-service regulation: non-CPO eMSP resale vs. agency fallback (Option E),SEC-6,K4 (blocker);ADR-0006,,pending,pending,U,none,PO + Counsel (human),2026-12-04
 TR-02,EPDK 30-day roaming agreement notification scope (bilateral vs. hub-mediated),SEC-7,Roaming compliance,,pending,pending,U,none,PO + Counsel (human),2026-12-04
 TR-04,Turkish contracting entity EUR invoicing SEPA route VAT reverse charge and withholding tax,SEC-9,K7 (per hub),,pending,pending,U,none,PO + Counsel (human),2026-12-04

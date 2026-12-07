@@ -154,6 +154,111 @@ func TestWarnsOnPartialDispatch(t *testing.T) {
 	}
 }
 
+func TestRejectsPendingWithFactLabelAndPlaceholderRefs(t *testing.T) {
+	csvData := strings.Join([]string{
+		"topic_id,block_title,target_cards,gate_impact,package_id,dispatch_status,answer_status,evidence_label,evidence_ref,owner,updated_date",
+		"LAW-6493,Law 6493,PLT-12;SEC-15,Payments ADR,,pending,pending,F,PO-REF-01,PO + Counsel,2026-12-07",
+		"TR-01,EPDK resale,SEC-6,K4,PKG-01,dispatched,pending,F,TBD,PO + Counsel,2026-12-07",
+		"TR-02,EPDK 30-day,SEC-7,Roaming,PKG-01,dispatched,pending,F,N/A,PO + Counsel,2026-12-07",
+		"TR-04,TR entity EUR tax,SEC-9,K7,PKG-01,dispatched,pending,F,-,PO + Counsel,2026-12-07",
+		"TR-05,KVKK Art 9,SEC-10;SEC-12,K4,,pending,pending,U,none,PO + Counsel,2026-12-07",
+		"TR-06,B2C TL/kWh rule,DEC-13,K8,,pending,pending,U,none,PO + Counsel,2026-12-07",
+		"TR-23,Hub contracts,SEC-11;SEC-17,K4,,pending,pending,U,none,PO + Counsel,2026-12-07",
+	}, "\n")
+
+	res, err := ValidateEvidence(strings.NewReader(csvData))
+	if err != nil {
+		t.Fatalf("ValidateEvidence failed: %v", err)
+	}
+	for _, want := range []string{
+		"pending row must not claim evidence_label=F",
+		"row 3 (TR-01): evidence_label=F requires a non-empty evidence_ref",
+		"row 4 (TR-02): evidence_label=F requires a non-empty evidence_ref",
+		"row 5 (TR-04): evidence_label=F requires a non-empty evidence_ref",
+	} {
+		if !containsSubstring(res.Errors, want) {
+			t.Errorf("expected error containing %q, got %v", want, res.Errors)
+		}
+	}
+}
+
+func TestRejectsEmailAddressInPublicEvidenceRegister(t *testing.T) {
+	csvData := strings.Join([]string{
+		"topic_id,block_title,target_cards,gate_impact,package_id,dispatch_status,answer_status,evidence_label,evidence_ref,owner,updated_date",
+		"LAW-6493,Law 6493,PLT-12;SEC-15,Payments ADR,PKG-01,dispatched,pending,F,mailto:counsel@example.invalid,PO + Counsel,2026-12-07",
+		"TR-01,EPDK resale,SEC-6,K4,,pending,pending,U,none,counsel@example.invalid,2026-12-07",
+		"TR-02,EPDK 30-day,SEC-7,Roaming,,pending,pending,U,none,PO + Counsel,2026-12-07",
+		"TR-04,TR entity EUR tax,SEC-9,K7,,pending,pending,U,none,PO + Counsel,2026-12-07",
+		"TR-05,KVKK Art 9,SEC-10;SEC-12,K4,,pending,pending,U,none,PO + Counsel,2026-12-07",
+		"TR-06,B2C TL/kWh rule,DEC-13,K8,,pending,pending,U,none,PO + Counsel,2026-12-07",
+		"TR-23,Hub contracts,SEC-11;SEC-17,K4,,pending,pending,U,none,PO + Counsel,2026-12-07",
+	}, "\n")
+
+	res, err := ValidateEvidence(strings.NewReader(csvData))
+	if err != nil {
+		t.Fatalf("ValidateEvidence failed: %v", err)
+	}
+	for _, want := range []string{
+		"evidence_ref must not contain e-mail addresses",
+		"owner must not contain e-mail addresses",
+	} {
+		if !containsSubstring(res.Errors, want) {
+			t.Errorf("expected error containing %q, got %v", want, res.Errors)
+		}
+	}
+}
+
+func TestPartialDispatchCountIgnoresUnknownTopics(t *testing.T) {
+	csvData := strings.Join([]string{
+		"topic_id,block_title,target_cards,gate_impact,package_id,dispatch_status,answer_status,evidence_label,evidence_ref,owner,updated_date",
+		"LAW-6493,Law 6493,PLT-12,Payments ADR,PKG-01,dispatched,pending,F,REF-1,PO,2026-12-07",
+		"TR-01,EPDK resale,SEC-6,K4,PKG-01,dispatched,pending,F,REF-1,PO,2026-12-07",
+		"TR-02,EPDK 30-day,SEC-7,Roaming,PKG-01,dispatched,pending,F,REF-1,PO,2026-12-07",
+		"TR-04,TR entity EUR tax,SEC-9,K7,PKG-01,dispatched,pending,F,REF-1,PO,2026-12-07",
+		"TR-05,KVKK Art 9,SEC-10,K4,PKG-01,dispatched,pending,F,REF-1,PO,2026-12-07",
+		"TR-06,B2C TL/kWh rule,DEC-13,K8,PKG-01,dispatched,pending,F,REF-1,PO,2026-12-07",
+		"TR-99,Unknown extra,SEC-99,None,PKG-01,dispatched,pending,F,REF-1,PO,2026-12-07",
+	}, "\n")
+
+	res, err := ValidateEvidence(strings.NewReader(csvData))
+	if err != nil {
+		t.Fatalf("ValidateEvidence failed: %v", err)
+	}
+	if !containsSubstring(res.Errors, `unknown topic_id "TR-99"`) {
+		t.Errorf("expected unknown topic error, got %v", res.Errors)
+	}
+	if !containsSubstring(res.Errors, `missing required topic_id "TR-23"`) {
+		t.Errorf("expected missing TR-23 error, got %v", res.Errors)
+	}
+	if !containsSubstring(res.Warnings, "partial dispatch: 6 of 7 required topics") {
+		t.Errorf("expected partial dispatch warning for 6 of 7 required topics, got %v", res.Warnings)
+	}
+	if res.AllDispatched {
+		t.Fatalf("expected AllDispatched=false when TR-23 is missing")
+	}
+}
+
+func TestAcceptsUTF8BOMHeader(t *testing.T) {
+	csvData := "\uFEFF" + strings.Join([]string{
+		"topic_id,block_title,target_cards,gate_impact,package_id,dispatch_status,answer_status,evidence_label,evidence_ref,owner,updated_date",
+		"LAW-6493,Law 6493,PLT-12,Payments ADR,,pending,pending,U,none,PO,2026-12-07",
+		"TR-01,EPDK resale,SEC-6,K4,,pending,pending,U,none,PO,2026-12-07",
+		"TR-02,EPDK 30-day,SEC-7,Roaming,,pending,pending,U,none,PO,2026-12-07",
+		"TR-04,TR entity EUR tax,SEC-9,K7,,pending,pending,U,none,PO,2026-12-07",
+		"TR-05,KVKK Art 9,SEC-10,K4,,pending,pending,U,none,PO,2026-12-07",
+		"TR-06,B2C TL/kWh rule,DEC-13,K8,,pending,pending,U,none,PO,2026-12-07",
+		"TR-23,Hub contracts,SEC-11,K4,,pending,pending,U,none,PO,2026-12-07",
+	}, "\n")
+
+	res, err := ValidateEvidence(strings.NewReader(csvData))
+	if err != nil {
+		t.Fatalf("expected UTF-8 BOM header to parse cleanly, got: %v", err)
+	}
+	if len(res.Errors) > 0 || len(res.Warnings) > 0 {
+		t.Fatalf("unexpected diagnostics: errors=%v warnings=%v", res.Errors, res.Warnings)
+	}
+}
+
 func containsSubstring(items []string, sub string) bool {
 	for _, s := range items {
 		if strings.Contains(s, sub) {
