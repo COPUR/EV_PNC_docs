@@ -1,0 +1,897 @@
+openapi: "3.1.0"
+jsonSchemaDialect: "https://json-schema.org/draft/2020-12/schema"
+info:
+  title: EV Navigator Stage 6b Polyglot Orchestration and Cross-Language RPC API
+  version: "1.0.0"
+  description: |
+    Authoritative OpenAPI 3.1.0 contract for EV Navigator (ADR-0024 / PRD-EV-NAV-001).
+    Defines the driver-facing trip orchestration surface hosted in EV_PNC_planner (Go 1.27)
+    and the zero-shared-code Stage 6b cross-language durable RPC wire contracts for
+    CorridorTelemetryService (Go 1.27) and CommercialConciergeService (Java 26 + Spring Boot 4.1.2).
+    Enforces ADR-0013 zero PII on wire/logs, integer minor units (TRY kurus / EUR cents),
+    ADR-0006 margin cap <= 2000 bps, TR-01 Option E switchability, RFC 9457 errors,
+    and W3C traceparent continuity across Temporal Nexus boundaries.
+servers:
+  - url: https://api.evpnc.example.tr
+    description: EV_PNC 9-Pillar edge gateway (external /v1/navigator/* routes)
+  - url: http://internal-nexus.evpnc.local
+    description: Internal durable RPC boundary (Go 1.27 <-> Java 26 Nexus transport)
+x-evpnc-polyglot-routing:
+  adrRef: "ADR-0024"
+  orchestratorRepo: "EV_PNC_planner"
+  orchestratorWorkflow: "EVNavigatorTripWorkflow"
+  orchestratorQueue: "ev-nav-orchestrator-tq"
+  orchestratorRuntime: "Go 1.27"
+  childPlannerQueue: "ev-planner-agent-tq"
+  zeroPythonCompliant: true
+  queuePrefixEnvVar: "QUEUE_PREFIX"
+  endpoints:
+    corridor-telemetry:
+      serviceName: "CorridorTelemetryService"
+      targetNamespace: "default"
+      targetQueue: "ev-telemetry-agent-tq"
+      handlerRepo: "EV_PNC_telemetry"
+      handlerRuntime: "Go 1.27"
+      durabilityMode: "PER_STEP"
+    commercial-concierge:
+      serviceName: "CommercialConciergeService"
+      targetNamespace: "default"
+      targetQueue: "ev-commercial-concierge-tq"
+      handlerRepo: "EV_PNC_payments"
+      handlerRuntime: "Java 26 + Spring Boot 4.1.2 + Spring AI"
+      durabilityMode: "PER_STEP"
+tags:
+  - name: NavigatorTrip
+    description: Durable corridor trip lifecycle and HITL driver decision signals (Go 1.27)
+  - name: CorridorTelemetryRPC
+    description: Go 1.27 -> Go 1.27 cross-boundary Nexus RPC for corridor EVSE state and disruption diagnosis
+  - name: CommercialConciergeRPC
+    description: Go 1.27 -> Java 26 cross-language Nexus RPC for policies, consent, pricing, and fallback pre-auth
+
+paths:
+  /v1/navigator/trips:
+    post:
+      operationId: startNavigatorTrip
+      tags:
+        - NavigatorTrip
+      summary: Start a durable EVNavigatorTripWorkflow across corridor families M and A1-A4
+      parameters:
+        - $ref: "#/components/parameters/AcceptLanguage"
+        - $ref: "#/components/parameters/XRequestID"
+        - $ref: "#/components/parameters/Traceparent"
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/StartTripRequest"
+      responses:
+        "201":
+          description: Durable trip workflow started and initial ranked corridor plans returned
+          headers:
+            Content-Language:
+              $ref: "#/components/headers/ContentLanguage"
+            X-Request-ID:
+              $ref: "#/components/headers/XRequestID"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/NavigatorTripResponse"
+        "400":
+          $ref: "#/components/responses/BadRequestProblem"
+        "403":
+          $ref: "#/components/responses/ForbiddenProblem"
+        "409":
+          $ref: "#/components/responses/ConflictProblem"
+        "422":
+          $ref: "#/components/responses/UnprocessableProblem"
+        "429":
+          $ref: "#/components/responses/RateLimitedProblem"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailableProblem"
+
+  /v1/navigator/trips/{tripId}:
+    get:
+      operationId: getNavigatorTrip
+      tags:
+        - NavigatorTrip
+      summary: Query live durable trip state, active stop plan, and pending HITL prompt
+      parameters:
+        - $ref: "#/components/parameters/TripIdPath"
+        - $ref: "#/components/parameters/AcceptLanguage"
+        - $ref: "#/components/parameters/XRequestID"
+        - $ref: "#/components/parameters/Traceparent"
+      responses:
+        "200":
+          description: Current durable trip state snapshot
+          headers:
+            Content-Language:
+              $ref: "#/components/headers/ContentLanguage"
+            X-Request-ID:
+              $ref: "#/components/headers/XRequestID"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/NavigatorTripResponse"
+        "400":
+          $ref: "#/components/responses/BadRequestProblem"
+        "404":
+          $ref: "#/components/responses/NotFoundProblem"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailableProblem"
+
+  /v1/navigator/trips/{tripId}/decisions:
+    post:
+      operationId: submitHitlDecision
+      tags:
+        - NavigatorTrip
+      summary: Deliver a driver HITL approval, detour rejection, or 3DS completion signal to a suspended trip workflow
+      parameters:
+        - $ref: "#/components/parameters/TripIdPath"
+        - $ref: "#/components/parameters/AcceptLanguage"
+        - $ref: "#/components/parameters/XRequestID"
+        - $ref: "#/components/parameters/Traceparent"
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/HitlDecisionRequest"
+      responses:
+        "200":
+          description: Signal accepted and workflow resumed from durable checkpoint
+          headers:
+            Content-Language:
+              $ref: "#/components/headers/ContentLanguage"
+            X-Request-ID:
+              $ref: "#/components/headers/XRequestID"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/NavigatorTripResponse"
+        "400":
+          $ref: "#/components/responses/BadRequestProblem"
+        "404":
+          $ref: "#/components/responses/NotFoundProblem"
+        "409":
+          $ref: "#/components/responses/ConflictProblem"
+        "422":
+          $ref: "#/components/responses/UnprocessableProblem"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailableProblem"
+
+  /v1/rpc/corridor-telemetry/query-readiness:
+    post:
+      operationId: queryCorridorReadiness
+      tags:
+        - CorridorTelemetryRPC
+      summary: Nexus operation CorridorTelemetryService.query_corridor_readiness (Go 1.27 -> Go 1.27)
+      parameters:
+        - $ref: "#/components/parameters/AcceptLanguage"
+        - $ref: "#/components/parameters/XRequestID"
+        - $ref: "#/components/parameters/Traceparent"
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CorridorReadinessRequest"
+      responses:
+        "200":
+          description: Corridor EVSE readiness snapshot with freshness, power-sharing, and crossing waits
+          headers:
+            X-Request-ID:
+              $ref: "#/components/headers/XRequestID"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CorridorReadinessResponse"
+        "400":
+          $ref: "#/components/responses/BadRequestProblem"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailableProblem"
+
+  /v1/rpc/corridor-telemetry/diagnose-disruption:
+    post:
+      operationId: diagnoseSiteDisruption
+      tags:
+        - CorridorTelemetryRPC
+      summary: Nexus operation CorridorTelemetryService.diagnose_site_disruption (Go 1.27 -> Go 1.27)
+      parameters:
+        - $ref: "#/components/parameters/AcceptLanguage"
+        - $ref: "#/components/parameters/XRequestID"
+        - $ref: "#/components/parameters/Traceparent"
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SiteDisruptionRequest"
+      responses:
+        "200":
+          description: Site operational fault diagnosis and nearby verified replacement EVSEs
+          headers:
+            X-Request-ID:
+              $ref: "#/components/headers/XRequestID"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SiteDisruptionResponse"
+        "400":
+          $ref: "#/components/responses/BadRequestProblem"
+        "404":
+          $ref: "#/components/responses/NotFoundProblem"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailableProblem"
+
+  /v1/rpc/commercial-concierge/evaluate-stops:
+    post:
+      operationId: evaluateStopsAndPolicies
+      tags:
+        - CommercialConciergeRPC
+      summary: Nexus operation CommercialConciergeService.evaluate_stops_and_policies (Go 1.27 -> Java 26)
+      parameters:
+        - $ref: "#/components/parameters/AcceptLanguage"
+        - $ref: "#/components/parameters/XRequestID"
+        - $ref: "#/components/parameters/Traceparent"
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/EvaluateStopsRequest"
+      responses:
+        "200":
+          description: Policy-filtered stops with fail-closed consent status, winning access channel, and locked minor-unit quotes
+          headers:
+            Content-Language:
+              $ref: "#/components/headers/ContentLanguage"
+            X-Request-ID:
+              $ref: "#/components/headers/XRequestID"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EvaluateStopsResponse"
+        "400":
+          $ref: "#/components/responses/BadRequestProblem"
+        "403":
+          $ref: "#/components/responses/ForbiddenProblem"
+        "422":
+          $ref: "#/components/responses/UnprocessableProblem"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailableProblem"
+
+  /v1/rpc/commercial-concierge/fallback-preauth:
+    post:
+      operationId: orchestrateFallbackOrGuestPreauth
+      tags:
+        - CommercialConciergeRPC
+      summary: Nexus operation CommercialConciergeService.orchestrate_session_fallback_or_guest_preauth (Go 1.27 -> Java 26)
+      parameters:
+        - $ref: "#/components/parameters/AcceptLanguage"
+        - $ref: "#/components/parameters/XRequestID"
+        - $ref: "#/components/parameters/Traceparent"
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FallbackPreauthRequest"
+      responses:
+        "201":
+          description: Idempotent pre-authorization created or 3DS HITL action required; AD_HOC_USER token minted with whitelist NEVER
+          headers:
+            Content-Language:
+              $ref: "#/components/headers/ContentLanguage"
+            X-Request-ID:
+              $ref: "#/components/headers/XRequestID"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FallbackPreauthResponse"
+        "400":
+          $ref: "#/components/responses/BadRequestProblem"
+        "402":
+          $ref: "#/components/responses/PaymentRequiredProblem"
+        "403":
+          $ref: "#/components/responses/ForbiddenProblem"
+        "409":
+          $ref: "#/components/responses/ConflictProblem"
+        "422":
+          $ref: "#/components/responses/UnprocessableProblem"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailableProblem"
+
+components:
+  parameters:
+    TripIdPath:
+      name: tripId
+      in: path
+      required: true
+      description: Pseudonymous corridor trip workflow identifier
+      schema:
+        type: string
+        minLength: 4
+        maxLength: 64
+    AcceptLanguage:
+      name: Accept-Language
+      in: header
+      required: true
+      description: Localized response language for domestic and tourist drivers
+      schema:
+        $ref: "#/components/schemas/SupportedLocale"
+    XRequestID:
+      name: X-Request-ID
+      in: header
+      required: true
+      description: End-to-end HTTP and Nexus correlation UUID
+      schema:
+        type: string
+        format: uuid
+    Traceparent:
+      name: traceparent
+      in: header
+      required: true
+      description: W3C Trace Context header propagated across Go 1.27, Java 26 Nexus, Redis Streams, and Kafka
+      schema:
+        type: string
+        pattern: "^[0-9a-f]{2}-[0-9a-f]{32}-[0-9a-f]{16}-[0-9a-f]{2}$"
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      description: Client-generated idempotency key preventing duplicate workflows, holds, or captures
+      schema:
+        type: string
+        minLength: 8
+        maxLength: 128
+
+  headers:
+    ContentLanguage:
+      description: Resolved response language
+      schema:
+        $ref: "#/components/schemas/SupportedLocale"
+    XRequestID:
+      description: Echoed request correlation UUID
+      schema:
+        type: string
+        format: uuid
+
+  responses:
+    BadRequestProblem:
+      description: Invalid request syntax or missing required headers
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/ProblemDetails"
+    PaymentRequiredProblem:
+      description: PSP declined card hold or 3DS challenge failed
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/ProblemDetails"
+    ForbiddenProblem:
+      description: Fail-closed consent denial (Suite 7 PDP) or policy block
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/ProblemDetails"
+    NotFoundProblem:
+      description: Trip or EVSE identifier not found
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/ProblemDetails"
+    ConflictProblem:
+      description: Idempotency-Key reused with conflicting payload or invalid workflow transition
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/ProblemDetails"
+    UnprocessableProblem:
+      description: Infeasible route under reserve SoC or margin exceeding 2000 bps cap
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/ProblemDetails"
+    RateLimitedProblem:
+      description: Rate limit exceeded at 9-Pillar edge gateway
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/ProblemDetails"
+    ServiceUnavailableProblem:
+      description: Upstream Consent PDP unreachable (fail-closed) or specialist queue unavailable
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/ProblemDetails"
+
+  schemas:
+    SupportedLocale:
+      type: string
+      enum: ["tr", "en", "de", "nl"]
+    CorridorFamily:
+      type: string
+      enum: ["M", "A1", "A2", "A3", "A4"]
+    CurrencyCode:
+      type: string
+      enum: ["TRY", "EUR"]
+    PricingModel:
+      type: string
+      enum: ["RESALE_ADR_0006", "AGENCY_TR01_OPTION_E"]
+    AccessChannel:
+      type: string
+      enum: ["HUBJECT_OICP", "BILATERAL_OCPI", "AD_HOC_USER"]
+    FreshnessState:
+      type: string
+      enum: ["LIVE", "STALE", "UNKNOWN"]
+    QueueSource:
+      type: string
+      enum: ["LIVE", "HISTORICAL"]
+    SocConfidence:
+      type: string
+      enum: ["OEM_STREAM", "HEAD_UNIT", "USER_ENTERED"]
+    SeasonMode:
+      type: string
+      enum: ["NORMAL", "PEAK"]
+    ActorType:
+      type: string
+      enum: ["REGISTERED", "GUEST"]
+    TripLifecycleState:
+      type: string
+      enum: ["PLANNED", "ACTIVE", "AWAITING_HITL", "COMPLETED", "CANCELLED"]
+    ConsentDecisionStatus:
+      type: string
+      enum: ["PERMIT", "DENY", "UNAVAILABLE"]
+
+    DriverPolicy:
+      type: object
+      properties:
+        maxPriceMinorPerKwh:
+          type: integer
+          minimum: 1
+          description: Maximum VAT-inclusive energy price in TRY kurus per kWh
+        minPowerKw:
+          type: integer
+          minimum: 7
+        allowOperators:
+          type: array
+          items:
+            type: string
+        blockOperators:
+          type: array
+          items:
+            type: string
+        preferPlugAndCharge:
+          type: boolean
+
+    VehicleProfile:
+      type: object
+      required: ["vehicleRef", "batteryKwh", "consumptionWhPerKm", "initialSocPct", "reserveSocPct", "socConfidence", "socAgeSeconds"]
+      properties:
+        vehicleRef:
+          type: string
+          description: Pseudonymous vehicle binding reference (never VIN or plate)
+        batteryKwh:
+          type: number
+          minimum: 20
+        consumptionWhPerKm:
+          type: integer
+          minimum: 80
+        initialSocPct:
+          type: integer
+          minimum: 1
+          maximum: 100
+        reserveSocPct:
+          type: integer
+          minimum: 10
+          maximum: 40
+        maxChargeSocPct:
+          type: integer
+          minimum: 50
+          maximum: 100
+        cruiseSpeedKmh:
+          type: integer
+          minimum: 60
+          maximum: 140
+        socConfidence:
+          $ref: "#/components/schemas/SocConfidence"
+        socAgeSeconds:
+          type: integer
+          minimum: 0
+
+    StartTripRequest:
+      type: object
+      required: ["actorType", "originCode", "destinationCode", "vehicle", "seasonMode"]
+      properties:
+        actorType:
+          $ref: "#/components/schemas/ActorType"
+        driverRef:
+          type: string
+        guestSessionRef:
+          type: string
+        consentGrantRef:
+          type: string
+        originCode:
+          type: string
+        destinationCode:
+          type: string
+        requestedFamilies:
+          type: array
+          items:
+            $ref: "#/components/schemas/CorridorFamily"
+        seasonMode:
+          $ref: "#/components/schemas/SeasonMode"
+        pricingModel:
+          $ref: "#/components/schemas/PricingModel"
+        vehicle:
+          $ref: "#/components/schemas/VehicleProfile"
+        policy:
+          $ref: "#/components/schemas/DriverPolicy"
+        naturalLanguageIntent:
+          type: string
+          maxLength: 512
+
+    PlannedStop:
+      type: object
+      required: ["evseUid", "familyCode", "km", "arriveSocPct", "departSocPct", "chargeMinutes", "queueMinutes", "queueSource", "selectedChannel", "pricePerKwhMinor", "currency"]
+      properties:
+        evseUid:
+          type: string
+        familyCode:
+          $ref: "#/components/schemas/CorridorFamily"
+        clusterLabel:
+          type: string
+        km:
+          type: number
+        arriveSocPct:
+          type: integer
+        departSocPct:
+          type: integer
+        chargeMinutes:
+          type: number
+        queueMinutes:
+          type: number
+        queueSource:
+          $ref: "#/components/schemas/QueueSource"
+        freshness:
+          $ref: "#/components/schemas/FreshnessState"
+        selectedChannel:
+          $ref: "#/components/schemas/AccessChannel"
+        pricePerKwhMinor:
+          type: integer
+          minimum: 1
+        eurEquivalentMinor:
+          type: integer
+          minimum: 0
+        currency:
+          $ref: "#/components/schemas/CurrencyCode"
+        exceedsDirectCardBand:
+          type: boolean
+        physicalPosPresent:
+          type: boolean
+        quoteId:
+          type: string
+
+    CorridorPlanOption:
+      type: object
+      required: ["familyCode", "totalMinutes", "driveMinutes", "chargeMinutes", "queueMinutes", "stops"]
+      properties:
+        familyCode:
+          $ref: "#/components/schemas/CorridorFamily"
+        totalMinutes:
+          type: number
+        driveMinutes:
+          type: number
+        chargeMinutes:
+          type: number
+        queueMinutes:
+          type: number
+        crossingWaitMinutes:
+          type: number
+        climateLoadApplied:
+          type: boolean
+        stops:
+          type: array
+          items:
+            $ref: "#/components/schemas/PlannedStop"
+
+    HitlPrompt:
+      type: object
+      required: ["promptId", "promptType", "localizedSummary", "expiresAtUtc"]
+      properties:
+        promptId:
+          type: string
+        promptType:
+          type: string
+          enum: ["APPROVE_DETOUR", "CONFIRM_GUEST_FALLBACK", "COMPLETE_3DS", "MOVE_VEHICLE_IDLE_ALERT"]
+        timeSavedMinutes:
+          type: number
+        challengeUri:
+          type: string
+          format: uri
+        localizedSummary:
+          type: string
+        expiresAtUtc:
+          type: string
+          format: date-time
+
+    NavigatorTripResponse:
+      type: object
+      required: ["tripId", "workflowRunId", "lifecycleState", "rankedPlans", "localizedNarrative"]
+      properties:
+        tripId:
+          type: string
+        workflowRunId:
+          type: string
+        lifecycleState:
+          $ref: "#/components/schemas/TripLifecycleState"
+        selectedFamily:
+          $ref: "#/components/schemas/CorridorFamily"
+        rankedPlans:
+          type: array
+          items:
+            $ref: "#/components/schemas/CorridorPlanOption"
+        pendingHitlPrompt:
+          $ref: "#/components/schemas/HitlPrompt"
+        localizedNarrative:
+          type: string
+
+    HitlDecisionRequest:
+      type: object
+      required: ["promptId", "decision"]
+      properties:
+        promptId:
+          type: string
+        decision:
+          type: string
+          enum: ["APPROVE", "DECLINE", "SELECT_FAMILY", "FALLBACK_GUEST_START", "THREE_DS_COMPLETED"]
+        selectedFamily:
+          $ref: "#/components/schemas/CorridorFamily"
+        consentGrantRef:
+          type: string
+
+    CorridorReadinessRequest:
+      type: object
+      required: ["tripId", "families", "seasonMode", "departureTimeUtc"]
+      properties:
+        tripId:
+          type: string
+        families:
+          type: array
+          items:
+            $ref: "#/components/schemas/CorridorFamily"
+        seasonMode:
+          $ref: "#/components/schemas/SeasonMode"
+        departureTimeUtc:
+          type: string
+          format: date-time
+
+    EvseReadinessItem:
+      type: object
+      required: ["evseUid", "familyCode", "km", "maxPowerKw", "effectivePowerKw", "freshness", "predictedQueueMin", "queueSource", "k1Verified"]
+      properties:
+        evseUid:
+          type: string
+        familyCode:
+          $ref: "#/components/schemas/CorridorFamily"
+        clusterLabel:
+          type: string
+        km:
+          type: number
+        maxPowerKw:
+          type: integer
+        effectivePowerKw:
+          type: integer
+        powerShareFactor:
+          type: number
+        freshness:
+          $ref: "#/components/schemas/FreshnessState"
+        predictedQueueMin:
+          type: number
+        queueSource:
+          $ref: "#/components/schemas/QueueSource"
+        crossingWaitMin:
+          type: number
+        k1Verified:
+          type: boolean
+
+    CorridorReadinessResponse:
+      type: object
+      required: ["snapshotTimeUtc", "weatherClimateFactor", "sites"]
+      properties:
+        snapshotTimeUtc:
+          type: string
+          format: date-time
+        weatherClimateFactor:
+          type: number
+        sites:
+          type: array
+          items:
+            $ref: "#/components/schemas/EvseReadinessItem"
+
+    SiteDisruptionRequest:
+      type: object
+      required: ["tripId", "evseUid"]
+      properties:
+        tripId:
+          type: string
+        evseUid:
+          type: string
+
+    SiteDisruptionResponse:
+      type: object
+      required: ["evseUid", "operationalState", "replacementEvseUids", "localizedDiagnosis"]
+      properties:
+        evseUid:
+          type: string
+        operationalState:
+          type: string
+          enum: ["AVAILABLE", "CONGESTED", "OUTOFORDER", "UNKNOWN"]
+        replacementEvseUids:
+          type: array
+          items:
+            type: string
+        localizedDiagnosis:
+          type: string
+
+    EvaluateStopsRequest:
+      type: object
+      required: ["actorType", "candidateEvseUids", "pricingModel"]
+      properties:
+        actorType:
+          $ref: "#/components/schemas/ActorType"
+        driverRef:
+          type: string
+        guestSessionRef:
+          type: string
+        consentGrantRef:
+          type: string
+        candidateEvseUids:
+          type: array
+          items:
+            type: string
+        pricingModel:
+          $ref: "#/components/schemas/PricingModel"
+        policy:
+          $ref: "#/components/schemas/DriverPolicy"
+
+    EvaluatedStopCommercial:
+      type: object
+      required: ["evseUid", "eligible", "selectedChannel", "pricingModel", "pricePerKwhMinor", "currency", "marginBps"]
+      properties:
+        evseUid:
+          type: string
+        eligible:
+          type: boolean
+        rejectReason:
+          type: string
+        selectedChannel:
+          $ref: "#/components/schemas/AccessChannel"
+        pricingModel:
+          $ref: "#/components/schemas/PricingModel"
+        merchantOfRecord:
+          type: string
+          enum: ["EMSP", "CPO"]
+        pricePerKwhMinor:
+          type: integer
+          minimum: 1
+        eurEquivalentMinor:
+          type: integer
+          minimum: 0
+        directCardPricePerKwhMinor:
+          type: integer
+          minimum: 0
+        currency:
+          $ref: "#/components/schemas/CurrencyCode"
+        marginBps:
+          type: integer
+          minimum: 0
+          maximum: 2000
+        agencyCommissionBps:
+          type: integer
+          minimum: 0
+          maximum: 2000
+        fxRateMicros:
+          type: integer
+          minimum: 1
+        exceedsDirectCardBand:
+          type: boolean
+        physicalPosPresent:
+          type: boolean
+        pncSupported:
+          type: boolean
+        quoteId:
+          type: string
+        loyaltyTierHint:
+          type: string
+
+    EvaluateStopsResponse:
+      type: object
+      required: ["consentStatus", "evaluatedStops", "localizedBrief"]
+      properties:
+        consentStatus:
+          $ref: "#/components/schemas/ConsentDecisionStatus"
+        consentDecisionRef:
+          type: string
+        evaluatedStops:
+          type: array
+          items:
+            $ref: "#/components/schemas/EvaluatedStopCommercial"
+        localizedBrief:
+          type: string
+
+    FallbackPreauthRequest:
+      type: object
+      required: ["quoteId", "evseUid", "consentGrantRef", "pspPaymentMethodToken", "paymentInstrumentType", "holdAmountMinor", "currency"]
+      properties:
+        quoteId:
+          type: string
+        evseUid:
+          type: string
+        fallbackReason:
+          type: string
+        consentGrantRef:
+          type: string
+        pspPaymentMethodToken:
+          type: string
+          description: Opaque PSP-tokenized payment instrument reference (never raw PAN or CVV)
+        paymentInstrumentType:
+          type: string
+          enum: ["FOREIGN_CARD", "DOMESTIC_CARD", "APPLE_PAY", "GOOGLE_PAY"]
+        holdAmountMinor:
+          type: integer
+          minimum: 100
+        currency:
+          $ref: "#/components/schemas/CurrencyCode"
+
+    FallbackPreauthResponse:
+      type: object
+      required: ["paymentId", "preauthStatus", "tokenType", "whitelistPolicy", "localizedGuidance"]
+      properties:
+        paymentId:
+          type: string
+          format: uuid
+        preauthStatus:
+          type: string
+          enum: ["AUTHORIZED", "REQUIRES_3DS_ACTION", "RELEASED_COMPENSATED", "DENIED"]
+        challengeUri:
+          type: string
+          format: uri
+        ocpiCommandId:
+          type: string
+        tokenType:
+          type: string
+          enum: ["AD_HOC_USER", "APP_USER"]
+        whitelistPolicy:
+          type: string
+          enum: ["NEVER"]
+        localizedGuidance:
+          type: string
+
+    ProblemDetails:
+      type: object
+      required: ["type", "title", "status", "detail"]
+      properties:
+        type:
+          type: string
+          format: uri
+        title:
+          type: string
+        status:
+          type: integer
+        detail:
+          type: string
+        instance:
+          type: string
+        requestId:
+          type: string
+        traceparent:
+          type: string

@@ -16,6 +16,8 @@ markdown_extensions:
 nav:
   - Home: index.md
   - Purpose: purpose.md
+  - PRD:
+      - EV Navigator Route Planner: prd/ev-navigator-route-planner-prd.md
   - RFP:
       - RFP v2.1: rfp/rfp-v2.md
       - Corrections: rfp/CHANGES.md
@@ -29,6 +31,10 @@ nav:
       - ADR-0005: adr/0005-hub-sequencing.md
       - ADR-0006: adr/0006-guest-pricing.md
       - ADR-0020: adr/0020-turkiye-dual-region-managed-k8s-hosting.md
+      - ADR-0021: adr/0021-zero-python-enterprise-stack-guardrail.md
+      - ADR-0022: adr/0022-redis-caching-pubsub-streams-tracing-resilience-guardrail.md
+      - ADR-0023: adr/0023-kafka-strimzi-kraft-consumer-resilience-and-tracing-guardrail.md
+      - ADR-0024: adr/0024-ev-navigator-polyglot-durable-agent-orchestration.md
   - Corridor pilot:
       - Overview: pilot/index.md
       - Scope: pilot/scope.md
