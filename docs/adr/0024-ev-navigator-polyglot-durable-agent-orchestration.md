@@ -31,7 +31,7 @@
 **Consequences.**
 - **Easier:** Single-PR evolution inside `EV_PNC_planner`; sub-millisecond in-process DP calls; true crash-resilient multi-hour trips with HITL detour/3DS suspension; strict `ADR-0021` Zero-Python CI compliance; 100% offline local verification via `EV_PNC_simulator`.
 - **Harder:** `EV_PNC_planner` gains Temporal Go SDK worker configuration and explicit `traceparent` metadata propagation across Nexus; Java 26 `CommercialConcierge` requires Temporal Java + Spring AI worker configuration and pinned OpenAPI/JSON Schema contract conformance tests (`navigator-stage6b-rpc-v1.yaml`).
-- **Downstream updates:** `docs/prd/ev-navigator-route-planner-prd.md`, `docs/contracts/openapi/navigator-stage6b-rpc-v1.yaml`, `docs/pilot/acceptance/ev-navigator-polyglot-orchestration.feature`, `tools/internal/contracts/navigator_stage6b*.go`, and follow-on implementation cards in `EV_PNC_planner` (`PLN-04`) and `EV_PNC_payments` (`PAY-12`).
+- **Downstream updates:** `docs/prd/ev-navigator-route-planner-prd.md`, `docs/contracts/openapi/navigator-stage6b-rpc-v1.yaml`, `docs/pilot/acceptance/ev-navigator-polyglot-orchestration.feature`, `tools/internal/navigator/stage6b*.go`, and follow-on implementation cards in `EV_PNC_planner` (`PLN-04`) and `EV_PNC_payments` (`PAY-12`).
 
 **Open.** None at the PRD/architecture baseline level; formal gate ratification (`K1`–`K9`) and external counsel/integrator filings remain tracked in `docs/pilot/go-no-go.md` and `docs/compliance/p0-04-counsel-package-register.md`.
 

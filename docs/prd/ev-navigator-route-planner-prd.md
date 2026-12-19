@@ -151,7 +151,7 @@ sequenceDiagram
 
 ### 3.4 Zero-Shared-Code Cross-Language Nexus Contracts
 
-The complete machine-validated OpenAPI `3.1.0` / JSON Schema `2020-12` contract lives in [`docs/contracts/openapi/navigator-stage6b-rpc-v1.yaml`](../contracts/openapi/navigator-stage6b-rpc-v1.yaml) and is verified in CI by `tools/internal/contracts/navigator_stage6b_test.go`.
+The complete machine-validated OpenAPI `3.1.0` / JSON Schema `2020-12` contract lives in [`docs/contracts/openapi/navigator-stage6b-rpc-v1.yaml`](../contracts/openapi/navigator-stage6b-rpc-v1.yaml) and is verified in CI by `tools/internal/navigator/stage6b_test.go`.
 
 | Service / Endpoint | Caller → Handler Runtime | Target Queue | Operations | Core Wire Invariants |
 |---|---|---|---|---|
@@ -297,7 +297,7 @@ All services enforce the Twelve-Factor contract: single tracked codebase per rep
 
 ## 7. Verbose Use-Case Catalogue (16 Executable Gherkin Scenarios)
 
-All 16 verbose, BRIEF-compliant use cases live in [`docs/pilot/acceptance/ev-navigator-polyglot-orchestration.feature`](../pilot/acceptance/ev-navigator-polyglot-orchestration.feature) and are statically verified on every CI run by `tools/internal/contracts/navigator_stage6b_test.go`:
+All 16 verbose, BRIEF-compliant use cases live in [`docs/pilot/acceptance/ev-navigator-polyglot-orchestration.feature`](../pilot/acceptance/ev-navigator-polyglot-orchestration.feature) and are statically verified on every CI run by `tools/internal/navigator/stage6b_test.go`:
 
 | UC ID | Rule Domain | Scenarios & Edge Cases Verified | Tags |
 |---|---|---|---|

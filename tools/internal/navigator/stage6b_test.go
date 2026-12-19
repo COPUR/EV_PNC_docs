@@ -1,4 +1,4 @@
-package contracts
+package navigator
 
 import (
 	"os"
@@ -7,11 +7,21 @@ import (
 	"testing"
 )
 
+func assertContainsError(t *testing.T, errs []string, substr string) {
+	t.Helper()
+	for _, e := range errs {
+		if strings.Contains(e, substr) {
+			return
+		}
+	}
+	t.Errorf("expected error containing %q, got %v", substr, errs)
+}
+
 func TestRealNavigatorStage6bOpenAPIContract(t *testing.T) {
 	path := filepath.Join("..", "..", "..", "docs", "contracts", "openapi", "navigator-stage6b-rpc-v1.yaml")
-	res, err := ValidateNavigatorStage6bFile(path)
+	res, err := ValidateStage6bFile(path)
 	if err != nil {
-		t.Fatalf("ValidateNavigatorStage6bFile(%s): %v", path, err)
+		t.Fatalf("ValidateStage6bFile(%s): %v", path, err)
 	}
 	if len(res.Errors) > 0 {
 		t.Fatalf("expected 0 Stage 6b contract errors, got %v", res.Errors)
@@ -51,25 +61,16 @@ func TestRealNavigatorPRDAndADR0024PresentAndDissolved(t *testing.T) {
 		t.Fatalf("read PRD %s: %v", prdPath, err)
 	}
 	prd := string(prdBytes)
-	requiredPRDTokens := []string{
-		"EVNavigatorTripWorkflow",
-		"EV_PNC_planner",
-		"CommercialConciergeService",
-		"CorridorTelemetryService",
-		"ADR-0021",
-		"ADR-0024",
-		"KPI-1",
-		"KPI-7",
-		"UC-NAV-01",
-		"UC-NAV-16",
-	}
-	for _, tok := range requiredPRDTokens {
+	for _, tok := range []string{
+		"EVNavigatorTripWorkflow", "EV_PNC_planner", "CommercialConciergeService",
+		"CorridorTelemetryService", "ADR-0021", "ADR-0024", "KPI-1", "KPI-7", "UC-NAV-01", "UC-NAV-16",
+	} {
 		if !strings.Contains(prd, tok) {
 			t.Errorf("PRD missing required architectural token %q", tok)
 		}
 	}
 	if strings.Contains(prd, "Open Decisions Requiring Sign-Off") {
-		t.Errorf("PRD must have all PO decisions dissolved homogeneously (found unresolved open-decisions heading)")
+		t.Errorf("PRD must have all PO decisions dissolved homogeneously")
 	}
 
 	adrPath := filepath.Join("..", "..", "..", "docs", "adr", "0024-ev-navigator-polyglot-durable-agent-orchestration.md")
@@ -85,7 +86,7 @@ func TestRealNavigatorPRDAndADR0024PresentAndDissolved(t *testing.T) {
 	}
 }
 
-func TestNavigatorStage6bRejectsPythonAndPIIAndFloatMoney(t *testing.T) {
+func TestStage6bRejectsPythonAndPIIAndFloatMoney(t *testing.T) {
 	badSpec := `
 openapi: "3.0.3"
 jsonSchemaDialect: "https://json-schema.org/draft-07/schema"
@@ -102,30 +103,52 @@ x-evpnc-polyglot-routing:
 paths:
   /v1/navigator/trips:
     post:
+      parameters:
+        - name: Accept-Language
+          in: header
+          required: false
+          schema:
+            type: string
+            enum: ["tr", "en"]
       responses:
         "200":
           description: ok
+        "400":
+          description: bad
+          content:
+            application/json:
+              schema:
+                type: object
 components:
   schemas:
+    CurrencyCode:
+      type: string
+      enum: ["TRY", "USD"]
     BadQuote:
       type: object
       properties:
         maxPriceMinorPerKwh:
           type: number
+        marginBps:
+          type: integer
+          maximum: 2500
         vin:
           type: string
 `
-	res, err := ValidateNavigatorStage6bReader(strings.NewReader(badSpec))
+	res, err := ValidateStage6bReader(strings.NewReader(badSpec))
 	if err != nil {
 		t.Fatalf("unexpected parse error: %v", err)
 	}
-	assertHasError(t, res.Errors, "3.1.0")
-	assertHasError(t, res.Errors, "EV_PNC_planner")
-	assertHasError(t, res.Errors, "zeroPythonCompliant")
-	assertHasError(t, res.Errors, "Java 26")
-	assertHasError(t, res.Errors, "Idempotency-Key")
-	assertHasError(t, res.Errors, "forbidden PII field")
-	assertHasError(t, res.Errors, "integer")
+	assertContainsError(t, res.Errors, "3.1.0")
+	assertContainsError(t, res.Errors, "EV_PNC_planner")
+	assertContainsError(t, res.Errors, "zeroPythonCompliant")
+	assertContainsError(t, res.Errors, "Java 26")
+	assertContainsError(t, res.Errors, "Idempotency-Key")
+	assertContainsError(t, res.Errors, "application/problem+json")
+	assertContainsError(t, res.Errors, "forbidden PII field")
+	assertContainsError(t, res.Errors, "integer")
+	assertContainsError(t, res.Errors, "marginBps")
+	assertContainsError(t, res.Errors, "unsupported currency")
 }
 
 func TestGherkinValidatorRejectsMultipleWhenAndMissingTags(t *testing.T) {
@@ -142,8 +165,8 @@ Feature: Broken suite
 	if err != nil {
 		t.Fatalf("unexpected parse error: %v", err)
 	}
-	assertHasError(t, res.Errors, "@UC-NAV-*")
-	assertHasError(t, res.Errors, "multiple When steps")
-	assertHasError(t, res.Errors, "@resilience")
-	assertHasError(t, res.Errors, "@compensation")
+	assertContainsError(t, res.Errors, "@UC-NAV-*")
+	assertContainsError(t, res.Errors, "multiple When steps")
+	assertContainsError(t, res.Errors, "@resilience")
+	assertContainsError(t, res.Errors, "@compensation")
 }
