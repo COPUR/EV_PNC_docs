@@ -7,8 +7,9 @@ Source of truth for the EV_PNC platform: a neutral eMSP integration layer for Tu
 | Section | What is in it |
 |---|---|
 | [Purpose](purpose.md) | Project purpose (AMAC), 24 Oct 2026, in Turkish |
+| [EV Navigator PRD](prd/ev-navigator-route-planner-prd.md) | Homogeneous PRD, FMEA, Stage 6b Go 1.27 / Java 26 polyglot orchestration (`ADR-0024`), [OpenAPI/RPC contract](contracts/openapi/navigator-stage6b-rpc-v1.yaml), and 16 Gherkin use cases |
 | [RFP v2.1](rfp/rfp-v2.md) | The RFP with the four OCPI corrections, and [what changed](rfp/CHANGES.md) |
-| [Architecture decisions](adr/index.md) | ADR-0001 to 0020 (`ADR-0012 rev 0.4` Java 26 + Boot 4.1.2 / Go / Python, zero Kotlin; `ADR-0020` `P1-02` Türkiye dual-region K8s); next number is 0021 |
+| [Architecture decisions](adr/index.md) | ADR-0001 to 0024 (`ADR-0012 rev 0.5` / `ADR-0021` Zero-Python Java 26 + Boot 4.1.2 & Go 1.27; `ADR-0020` Türkiye dual-region K8s; `ADR-0022/0023` Redis/Kafka resilience; `ADR-0024` EV Navigator orchestration); next number is 0025 |
 | [Kafka backend & event catalogue](architecture/kafka-backend/README.md) | 26 principles, tech stack, ADRs `0008`–`0015`, 22-topic `BACKWARD_TRANSITIVE` catalogue |
 | [API versioning & sunset policy](architecture/api-versioning-and-sunset-policy.md) | `/v1/` URI versioning, RFC 8594 `Deprecation`/`Sunset`/`Link` headers, RFC 9457 errors |
 | [Corridor pilot](pilot/index.md) | Scope, KPIs, requirements, acceptance features, tasks, go/no-go criteria (Turkish) |

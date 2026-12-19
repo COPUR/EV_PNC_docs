@@ -7,7 +7,8 @@
 | `scope.md` | Ana güzergâh, dört alternatif ailesi (A1–A4), fonksiyonel kapsam, kapsam dışı, önceki kararlara etkisi |
 | `kpis.md` | Yedi operasyonel KPI: formül, hedef, veri kaynağı, yoğun dönem ve kontrol grubu kuralları |
 | `spec.md` | 32 EARS gereksinimi (`CP-GEO`, `NAV`, `IDLE`, `PNC`, `ACCESS`, `PEAK`, `PRICE`, `DATA`, `KPI`) |
-| `acceptance/*.feature` | 7 Gherkin dosyası, her gereksinim etiketli |
+| `acceptance/*.feature` | 8 Gherkin dosyası (7 koridor pilotu + `ev-navigator-polyglot-orchestration.feature` 16 `UC-NAV-*` senaryosu), her gereksinim etiketli |
+| `../prd/ev-navigator-route-planner-prd.md` | EV Navigator homojen PRD, FMEA ve Stage 6b çok-dilli (Go 1.27 / Java 26) dayanıklı ajan orkestrasyonu (`ADR-0024`) |
 | `tasks.md` | T-CP-01..21 |
 | `traceability.csv` | 32 gereksinim, 32 hazır, 0 boşluk |
 
