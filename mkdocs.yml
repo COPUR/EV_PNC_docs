@@ -44,6 +44,7 @@ nav:
       - Go/no-go: pilot/go-no-go.md
   - Compliance:
       - TR-03 Provider ID & EMAID prefix: compliance/tr-03-provider-id-and-emaid-prefix.md
+      - PLT-26 Non-Hub Bilateral OCPI Plan: compliance/plt-26-non-hub-bilateral-ocpi-plan.md
   - Truth reports:
       - Rules: truth-report/index.md
       - Template: truth-report/TEMPLATE.md
