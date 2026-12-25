@@ -1,0 +1,4 @@
+hub_name,bg_covered,protocol,corridor_routes,notes
+GIREVE,false,eMIP/OCPI,None,"Confirmed: GIREVE has no Bulgaria (BG) CPO coverage; cannot serve the TR-BG-EU transit leg."
+Hubject,true,OICP 2.3,"Kapitan Andreevo - Plovdiv - Sofia - Kalotina (A1/A4/E80); Sofia - Kulata (A3/E79)","Primary hub for BG corridor coverage via Eldrive/Fines/regional CPO peering; supports online eMSP + ISO 15118 PnC."
+e-clearing.net,true,OCHP/OCPI,"Plovdiv - Sofia - Vidin/Ruse (Danube/Central EU routes)","Complementary open hub for BG and Southeastern Europe CPOs; useful secondary/fallback peering alongside Hubject."
