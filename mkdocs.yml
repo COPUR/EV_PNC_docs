@@ -35,6 +35,7 @@ nav:
       - ADR-0022: adr/0022-redis-caching-pubsub-streams-tracing-resilience-guardrail.md
       - ADR-0023: adr/0023-kafka-strimzi-kraft-consumer-resilience-and-tracing-guardrail.md
       - ADR-0024: adr/0024-ev-navigator-polyglot-durable-agent-orchestration.md
+      - ADR-0025: adr/0025-triz-architectural-contradiction-register.md
   - Corridor pilot:
       - Overview: pilot/index.md
       - Scope: pilot/scope.md
