@@ -45,6 +45,7 @@ nav:
       - CPO negotiation & LOI: pilot/plt-16-cpo-negotiation-one-sheet-and-loi.md
   - Compliance:
       - TR-03 Provider ID & EMAID prefix: compliance/tr-03-provider-id-and-emaid-prefix.md
+      - PLT-29 EPDK & e-Devlet Stakeholder Sheet: compliance/plt-29-epdk-edevlet-stakeholder-sheet.md
   - Truth reports:
       - Rules: truth-report/index.md
       - Template: truth-report/TEMPLATE.md
