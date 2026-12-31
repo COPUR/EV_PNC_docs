@@ -220,6 +220,20 @@ func TestValidateRejectsPolicyAndSchemaViolations(t *testing.T) {
 			},
 			wantErr: "e-mail",
 		},
+		{
+			name: "empty check_id and empty subject fields",
+			csvMod: func(s string) string {
+				return strings.Replace(s, "TR11-Q3-TRUGO-V2G-ROOT,Do Trugo DC EVSEs trust Hubject V2G Root CAs and validate ISO 15118-2 contract certificates?,Trugo Corridor DC EVSEs", ",,", 1)
+			},
+			wantErr: "non-empty",
+		},
+		{
+			name: "invalid technical_finding tri-state status label and promise mode",
+			csvMod: func(s string) string {
+				return strings.Replace(s, "evccid_mac_autocharge_not_iso15118_pnc,NL1,not_applicable,not_applicable,assessed_public_baseline,I,PUBLIC-TRUGO-TAK-CALISTIR-ADR0019,yes,prohibited", "bad_finding,NL1,bad_pcp,bad_v2g,bad_status,Z,REF-1,yes,bad_promise", 1)
+			},
+			wantErr: "invalid technical_finding",
+		},
 	}
 
 	for _, tc := range cases {

@@ -56,7 +56,26 @@ func TestRunCLIUsageErrorsRequireK3AndRepoArtifacts(t *testing.T) {
 	// --require-k3 must fail closed (exit 1) while external Togg/Trugo/Hubject confirmations are pending.
 	out.Reset()
 	errBuf.Reset()
-	if code := run([]string{"--require-k3", "--spec", repoSpec, repoCSV}, &out, &errBuf); code != 1 {
+	if code := run([]string{"--require-k3", "--spec", repoSpec, "--", repoCSV}, &out, &errBuf); code != 1 {
 		t.Fatalf("expected exit 1 with --require-k3 on pending repo baseline, got %d", code)
+	}
+
+	greenCSV := filepath.Join(t.TempDir(), "green.csv")
+	greenContent := strings.Join([]string{
+		"check_id,question_topic,subject,counterparty,technical_finding,wmi_code,pcp_enrolled,v2g_root_trusted,verification_status,evidence_label,evidence_ref,k3_feeds,pilot_pnc_promise,owner,updated_date",
+		"TR11-Q1-AUTOCHARGE,Q1,Trugo,Trugo,iso15118_2_pnc_supported,NL1,not_applicable,not_applicable,confirmed,F,PO-REF-Q1,yes,conditional_on_k3,Architect,2026-12-31",
+		"TR11-Q2-TOGG-PCP,Q2,Togg,Hubject,iso15118_2_pnc_supported,NL1,yes,not_applicable,confirmed,F,PO-REF-Q2,yes,conditional_on_k3,Architect,2026-12-31",
+		"TR11-Q3-TRUGO-V2G-ROOT,Q3,Trugo,Trugo,iso15118_2_pnc_supported,NL1,not_applicable,yes,confirmed,F,PO-REF-Q3,yes,conditional_on_k3,Architect,2026-12-31",
+	}, "\n") + "\n"
+	if err := os.WriteFile(greenCSV, []byte(greenContent), 0o600); err != nil {
+		t.Fatalf("write green csv: %v", err)
+	}
+	out.Reset()
+	errBuf.Reset()
+	if code := run([]string{"--require-k3", "--spec", repoSpec, greenCSV}, &out, &errBuf); code != 0 {
+		t.Fatalf("expected exit 0 with --require-k3 on confirmed green CSV, got %d (stderr=%s)", code, errBuf.String())
+	}
+	if !strings.Contains(out.String(), "k3_togg_trugo=READY") {
+		t.Fatalf("expected READY output, got %q", out.String())
 	}
 }
