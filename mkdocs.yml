@@ -42,6 +42,7 @@ nav:
       - Requirements: pilot/spec.md
       - Tasks: pilot/tasks.md
       - Go/no-go: pilot/go-no-go.md
+      - CPO negotiation & LOI: pilot/plt-16-cpo-negotiation-one-sheet-and-loi.md
   - Compliance:
       - TR-03 Provider ID & EMAID prefix: compliance/tr-03-provider-id-and-emaid-prefix.md
   - Truth reports:
