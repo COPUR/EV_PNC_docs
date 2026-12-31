@@ -1,0 +1,7 @@
+cpo_name,hubject_connected,gireve_connected,tr_platform,epdk_roaming_status,bilateral_ocpi_version,onboarding_wave,bilateral_plan
+Trugo,false,false,Ortak Dolaşım Platformu,compliant_certificate_holder,2.2.1,Wave-1,"Direct bilateral OCPI 2.2.1 (Locations, Tariffs, Sessions, CDRs, Commands, Tokens); mTLS credentials exchange and EPDK Sarj@TR tariff sync."
+Esarj,true,false,Ortak Şarj Platformu,compliant_certificate_holder,2.2.1,Hub-First,"Primary via Hubject OICP 2.3; fallback bilateral OCPI 2.2.1 agreement scoped for direct tariff/CDR parity."
+ZES,false,false,Ortak Dolaşım Platformu,compliant_certificate_holder,2.2.1,Wave-1,"Direct bilateral OCPI 2.2.1 onboarding with dedicated credentials token, corridor DC fast-charger priority, and 24h CDR SLA."
+Voltrun,false,false,EVCify,compliant_certificate_holder,2.2.1,Wave-2,"Direct bilateral OCPI 2.2.1 via EVCify roaming bridge or direct CPO endpoint; Locations/Sessions/CDRs/Commands."
+Sharz.net,false,false,Ortak Şarj Platformu,compliant_certificate_holder,2.2.1,Wave-2,"Direct bilateral OCPI 2.2.1 onboarding after Wave-1 corridor CPOs; full token whitelist and tariff parity."
+Beefull,false,false,EVCify,compliant_certificate_holder,2.2.1,Wave-3,"Direct bilateral OCPI 2.2.1 via EVCify or direct CPO API; urban destination AC/DC coverage."
