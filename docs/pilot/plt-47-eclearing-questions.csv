@@ -1,0 +1,23 @@
+question_id,wave,phase,gate_condition,status,topic
+Q-EC-01,wave2_technical,phase_5,after_business_reply,queued,OCPI 2.2.1 supported modules and eMSP/HUB role matrix
+Q-EC-02,wave2_technical,phase_5,after_business_reply,queued,OCHP to OCPI 2.2.1 field mapping gaps and lossy translations
+Q-EC-03,wave2_technical,phase_5,after_business_reply,queued,OCPI versions and credentials registration/rotation flow
+Q-EC-04,wave2_technical,phase_5,after_business_reply,queued,Live authorization support for guest/app tokens (whitelist=NEVER) across OCHP-only CPOs
+Q-EC-05,wave2_technical,phase_5,after_business_reply,queued,Locations and tariffs pull pagination limits and Link header conventions
+Q-EC-06,wave2_technical,phase_5,after_business_reply,queued,Remote START_SESSION and STOP_SESSION CommandResult timeout and retry semantics
+Q-EC-07,wave2_technical,phase_5,after_business_reply,queued,Transport security mTLS client certificate profile and CA chain
+Q-EC-08,wave2_technical,phase_5,after_business_reply,queued,Static egress IP allow-listing and dual-region standby IP registration
+Q-EC-09,wave2_technical,phase_5,after_business_reply,queued,OCPI routing headers (OCPI-from/to) and X-Request-ID/X-Correlation-ID echo rules
+Q-EC-10,wave1_business,phase_5,business_email_first,ready_for_phase5_send,Membership onboarding annual and per-transaction commercial fees
+Q-EC-11,wave1_business,phase_5,business_email_first,ready_for_phase5_send,Eligibility of a Turkiye-incorporated eMSP legal entity without EU subsidiary
+Q-EC-12,wave1_business,phase_5,business_email_first,ready_for_phase5_send,Financial clearing settlement model versus bilateral CPO invoicing
+Q-EC-13,wave2_technical,phase_5,after_business_reply,queued,Base64 token encoding and secret rotation cadence on ECHX
+Q-EC-14,wave1_business,phase_5,business_email_first,ready_for_phase5_send,Minimum contract term notice period and volume commitments
+Q-EC-15,wave1_business,phase_5,business_email_first,ready_for_phase5_send,Timeline from contract signature to test credentials and production go-live
+Q-EC-16,wave2_technical,phase_5,after_business_reply,queued,CDR delivery latency guarantees and late-CDR acceptance window
+Q-EC-17,wave2_technical,phase_5,after_business_reply,queued,CDR schema extensions signed meter values and tax/VAT fields
+Q-EC-18,wave2_technical,phase_5,after_business_reply,queued,Dispute handling and duplicate CDR idempotency rules
+Q-EC-19,wave2_technical,phase_5,after_business_reply,queued,Sandbox test CPO simulator availability and conformance test suite
+Q-EC-20,wave2_technical,phase_5,after_business_reply,queued,Rate limits Acceptable Use Policy ceilings and 429 Retry-After behavior
+Q-EC-21,wave2_technical,phase_5,after_business_reply,queued,Incident management status page maintenance windows and SLA targets
+Q-EC-22,wave2_technical,phase_5,after_business_reply,queued,ISO 15118 Plug&Charge roadmap and certificate pool interoperability on ECHX
