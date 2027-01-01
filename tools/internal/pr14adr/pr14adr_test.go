@@ -127,5 +127,22 @@ func TestPLT57FailClosedCases(t *testing.T) {
 		if res := ValidateContent(canonicalDoc, canonicalCSV, canonicalIndex, regressedADR12); len(res.Errors) == 0 {
 			t.Fatal("expected ADR-0012 Java 25 LTS regression to fail closed")
 		}
+		if res := ValidateContent(canonicalDoc, "\"unclosed quote", canonicalIndex, canonicalADR12); len(res.Errors) == 0 {
+			t.Fatal("expected malformed CSV syntax to fail closed")
+		}
+		if res := ValidateContent(canonicalDoc, canonicalCSV, "# Index without 0025\n", canonicalADR12); len(res.Errors) == 0 {
+			t.Fatal("expected missing ADR-0025 note in index.md to fail closed")
+		}
+		badRows := canonicalCSV +
+			",ADR-0012,077a30b6b773,NONE,N/A,disp,rat,product-owner\n" +
+			"REV-90,UNKNOWN-SCOPE,077a30b6b773,DEC-99,Proposed,,rat,unknown-role\n"
+		if res := ValidateContent(canonicalDoc, badRows, canonicalIndex, canonicalADR12); len(res.Errors) < 3 {
+			t.Fatalf("expected errors on empty id, unknown scope, unexpected dec_card, and invalid role: %v", res.Errors)
+		}
+		missingScopes := "item_id,scope,commit_ref,dec_card,dec_status,disposition,rationale,authority_role\n" +
+			"REV-01,PILOT-GATE,only-one-commit,NONE,N/A,superseded,only pilot gate,platform-agent\n"
+		if res := ValidateContent(canonicalDoc, missingScopes, canonicalIndex, canonicalADR12); len(res.Errors) < 4 {
+			t.Fatalf("expected missing CI commits and ADR-0012/0024/0025 errors, got: %v", res.Errors)
+		}
 	})
 }

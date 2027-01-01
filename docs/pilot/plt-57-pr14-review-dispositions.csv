@@ -1,0 +1,7 @@
+item_id,scope,commit_ref,dec_card,dec_status,disposition,rationale,authority_role
+REV-01,CI-REVIEW,2c41eaeba412,NONE,N/A,closed_superseded,Deterministic CI review exit-128 on draft commit 2c41eaeba412 superseded by SHA-pinned auditor and review workflows on main,cicd-agent
+REV-02,CI-REVIEW,077a30b6b773,NONE,N/A,closed_superseded,Deterministic CI review exit-128 on commit 077a30b6b773 closed on 2026-12-24 per product-owner approval due to Java 25 LTS conflict,product-owner
+REV-03,ADR-0012,077a30b6b773,NONE,N/A,preserved_java25_lts,Rejected Java 26 rewrite in ADR-0012 Decision 1 so main preserves Java 25 LTS consistent with ADR-0026 bounded-context services,product-owner
+REV-04,ADR-0024,077a30b6b773,DEC-38,Proposed,number_reassigned_dec_proposed,Number 0024 is allocated on main to EV Navigator polyglot orchestration (proposed) so DEC-38 stays Proposed until merged as accepted under >= ADR-0027,product-owner
+REV-05,ADR-0025,077a30b6b773,DEC-39,Proposed,reserved_dec_proposed,Number 0025 is reserved in docs/adr/index.md by open PR #27 (TRIZ register) so DEC-39 stays Proposed until merged as accepted on main under >= ADR-0027,product-owner
+REV-06,PILOT-GATE,077a30b6b773,NONE,N/A,superseded_by_truth_reports,Draft 2026-12-07 checklist superseded on main by verified truth reports (2026-12-03 and 2026-12-04) and dedicated corridor pilot deliverables,platform-agent
