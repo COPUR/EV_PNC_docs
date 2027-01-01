@@ -47,6 +47,7 @@ nav:
       - TR-03 Provider ID & EMAID prefix: compliance/tr-03-provider-id-and-emaid-prefix.md
       - P0-11 PSP pre-auth & capture shortlist: compliance/plt-17-psp-preauth-capture-shortlist.md
       - TR-11 Togg & Trugo ISO 15118 PnC verification: compliance/plt-27-togg-trugo-pnc-verification.md
+      - P1-15 STRIDE threat model (edge, OCPI, payments & TR-18): compliance/plt-38-stride-threat-model-edge-ocpi-payments.md
   - Truth reports:
       - Rules: truth-report/index.md
       - Template: truth-report/TEMPLATE.md

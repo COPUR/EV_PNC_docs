@@ -116,6 +116,52 @@ func TestValidateFailsClosedOnMissingBoundaryMissingCardFabricatedReviewAndPII(t
 	if len(resBadVals.Errors) < 3 {
 		t.Fatalf("expected multiple field validation errors, got %v", resBadVals.Errors)
 	}
+
+	// 8. Additional fail-closed branches: empty CSV, zero rows, wrong column count, duplicate ID,
+	// unknown boundary, missing STRIDE, missing TR-18, invalid medium card, blank text, invalid PO status, CSV email, missing files
+	if resEmpty := ValidateStrings("", ""); len(resEmpty.Errors) == 0 {
+		t.Fatalf("expected error on empty CSV")
+	}
+	headerOnly := strings.Split(goodCSV, "\n")[0] + "\n"
+	if resZero := ValidateStrings(headerOnly, ""); !hasErrContaining(resZero.Errors, "zero rows") {
+		t.Fatalf("expected zero rows error, got %v", resZero.Errors)
+	}
+	if resCols := ValidateStrings(headerOnly+"a,b,c\n", ""); !hasErrContaining(resCols.Errors, "columns") {
+		t.Fatalf("expected column count error, got %v", resCols.Errors)
+	}
+	dupIDCSV := strings.Replace(goodCSV, "TM-02,", "TM-01,", 1)
+	if resDup := ValidateStrings(dupIDCSV, ""); !hasErrContaining(resDup.Errors, "duplicate") {
+		t.Fatalf("expected duplicate threat_id error, got %v", resDup.Errors)
+	}
+	badBoundCSV := strings.Replace(goodCSV, BoundaryDriverEdge, "TB-99-UNKNOWN", 1)
+	if resBnd := ValidateStrings(badBoundCSV, ""); !hasErrContaining(resBnd.Errors, "unknown trust_boundary") {
+		t.Fatalf("expected unknown trust_boundary error, got %v", resBnd.Errors)
+	}
+	noTCSV := strings.ReplaceAll(goodCSV, ",T,", ",S,")
+	if resNoT := ValidateStrings(noTCSV, ""); !hasErrContaining(resNoT.Errors, "missing stride") {
+		t.Fatalf("expected missing STRIDE error, got %v", resNoT.Errors)
+	}
+	noTR18CSV := strings.ReplaceAll(goodCSV, ",TR-18,", ",P1-12,")
+	if resNoTR18 := ValidateStrings(noTR18CSV, ""); !hasErrContaining(resNoTR18.Errors, "tr-18") {
+		t.Fatalf("expected missing TR-18 error, got %v", resNoTR18.Errors)
+	}
+	badMedCardCSV := strings.Replace(goodCSV, ",medium,PLT-37,", ",medium,bad_card,", 1)
+	if resMed := ValidateStrings(badMedCardCSV, ""); !hasErrContaining(resMed.Errors, "invalid mitigation_card") {
+		t.Fatalf("expected invalid mitigation_card error, got %v", resMed.Errors)
+	}
+	badPOStatusCSV := strings.Replace(goodCSV, ",pending_po_review,", ",self_approved,", 1)
+	if resPO := ValidateStrings(badPOStatusCSV, ""); !hasErrContaining(resPO.Errors, "invalid po_review_status") {
+		t.Fatalf("expected invalid po_review_status error, got %v", resPO.Errors)
+	}
+	if resEmailCSV := ValidateStrings(goodCSV+"# leak@example.com\n", ""); !hasErrContaining(resEmailCSV.Errors, "e-mail") {
+		t.Fatalf("expected CSV email error, got %v", resEmailCSV.Errors)
+	}
+	if _, err := ValidateFiles(filepath.Join(t.TempDir(), "missing.csv"), ""); err == nil {
+		t.Fatalf("expected error for missing csv file")
+	}
+	if _, err := ValidateFiles(csvPath, filepath.Join(t.TempDir(), "missing.md")); err == nil {
+		t.Fatalf("expected error for missing spec file")
+	}
 }
 
 func hasErrContaining(errs []string, sub string) bool {
